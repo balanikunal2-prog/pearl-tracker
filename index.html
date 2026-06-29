@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PEARL | Apparel Stock & Material Account Keeping Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <!-- Supabase JS Client Module Lib -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        /* Custom sleek scrollbar */
+        .custom-scrollbar::-webkit-scrollbar { height: 8px; width: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f4f5f7; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+        /* Prevent input spinners on number fields for clean grid look */
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+    </style>
+</head>
+<body class="bg-zinc-100 text-zinc-900 font-sans antialiased flex h-screen overflow-hidden selection:bg-red-600 selection:text-white">
+
+    <aside class="w-64 bg-black text-zinc-400 flex flex-col justify-between shrink-0 shadow-2xl z-20 border-r border-zinc-900">
+        <div>
+            <div class="h-20 flex items-center px-6 gap-3 border-b border-zinc-900 bg-zinc-950">
+                <div class="bg-red-600 p-2.5 rounded-xl text-white shadow-lg shadow-red-600/30 flex items-center justify-center">
+                    <i data-lucide="gem" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-black text-white leading-tight tracking-wider text-xl">PEARL</h1>
+                    <p class="text-[10px] text-red-500 font-bold tracking-widest uppercase">Apparel Central</p>
+                </div>
+            </div>
+
+            <nav class="p-4 space-y-1.5">
+                <button onclick="switchPage('page-1')" id="nav-page-1" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all duration-200 text-zinc-400 hover:bg-zinc-900 hover:text-white">
+                    <i data-lucide="scissors" class="w-5 h-5 text-red-500"></i>
+                    Material Logbook
+                </button>
+                <button onclick="switchPage('page-2')" id="nav-page-2" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all duration-200 text-zinc-400 hover:bg-zinc-900 hover:text-white">
+                    <i data-lucide="table" class="w-5 h-5 text-zinc-200"></i>
+                    Live Stock Sheet
+                </button>
+                <button onclick="switchPage('page-3')" id="nav-page-3" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all duration-200 text-zinc-400 hover:bg-zinc-900 hover:text-white">
+                    <i data-lucide="trending-up" class="w-5 h-5 text-zinc-400"></i>
+                    Analytics & KPIs
+                </button>
+                <button onclick="switchPage('page-4')" id="nav-page-4" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all duration-200 text-zinc-400 hover:bg-zinc-900 hover:text-white">
+                    <i data-lucide="crop" class="w-5 h-5 text-purple-400"></i>
+                    Preset PDF Cropper
+                </button>
+            </nav>
+        </div>
+
+        <div class="p-4 border-t border-zinc-900 bg-zinc-950/50 text-xs text-zinc-500">
+            <div class="flex items-center gap-2 mb-1">
+                <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                <span id="sync-text" class="font-bold text-zinc-300">Initializing Database...</span>
+            </div>
+            <p class="text-[11px]">Supabase Production Node</p>
+        </div>
+    </aside>
+
+    <body class="bg-zinc-100 text-zinc-900 font-sans antialiased flex h-screen overflow-hidden selection:bg-red-600 selection:text-white">
+    <main class="flex-1 flex flex-col h-screen overflow-y-auto custom-scrollbar bg-zinc-100/80">
+
+        <header class="h-20 bg-white border-b border-zinc-200 flex items-center justify-between px-8 shrink-0 shadow-xs z-10">
+            <div>
+                <h2 id="page-title" class="text-2xl font-black text-black tracking-tight">Dashboard View</h2>
+                <p id="page-subtitle" class="text-xs text-zinc-500 font-medium">Manage your material yield, live inventory, and multi-channel sales</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-200 px-3.5 py-1.5 rounded-full flex items-center gap-1.5 shadow-2xs">
+                    <i data-lucide="cloud" class="w-3.5 h-3.5"></i> Cloud Database Integrated
+                </span>
+            </div>
+        </header>
+
+        <div class="p-8 flex-1 max-w-7xl w-full mx-auto">
+
+            <div id="page-1" class="space-y-8 hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    
+                    <div class="lg:col-span-5 bg-white p-6 rounded-2xl border border-zinc-200 shadow-xs flex flex-col justify-between space-y-6">
+                        <div>
+                            <div class="flex items-center gap-2.5 mb-4">
+                                <div class="p-2 bg-red-50 text-red-600 rounded-lg"><i data-lucide="calculator" class="w-5 h-5"></i></div>
+                                <h3 class="font-black text-black text-lg">Yield Calculator</h3>
+                            </div>
+                            
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-extrabold text-zinc-700 uppercase tracking-wider mb-1.5">Material Name</label>
+                                    <input type="text" id="calc-mat-name" placeholder="e.g. Heavyweight Cotton Denim" class="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-4 py-3 text-black font-black focus:outline-none focus:ring-2 focus:ring-red-600/20 focus:border-red-600 transition-all">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-extrabold text-zinc-700 uppercase tracking-wider mb-1.5">Cloth Received (Meters)</label>
+                                    <div class="relative">
+                                        <input type="number" step="0.01" id="calc-meters" placeholder="e.g. 150.50" class="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-4 py-3 text-black font-black focus:outline-none focus:ring-2 focus:ring-red-600/20 focus:border-red-600 transition-all">
+                                        <span class="absolute right-4 top-3.5 text-xs font-bold text-zinc-400">MTR</span>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-extrabold text-zinc-700 uppercase tracking-wider mb-1.5">Actual Garments Produced</label>
+                                    <div class="relative">
+                                        <input type="number" id="calc-produced" placeholder="e.g. 45" class="w-full bg-zinc-50 border border-zinc-300 rounded-xl px-4 py-3 text-black font-black focus:outline-none focus:ring-2 focus:ring-red-600/20 focus:border-red-600 transition-all">
+                                        <span class="absolute right-4 top-3.5 text-xs font-bold text-zinc-400">UNITS</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="openLogModal()" class="w-full bg-red-600 hover:bg-red-700 text-white font-extrabold py-3.5 px-4 rounded-xl shadow-lg shadow-red-600/25 transition-all flex items-center justify-center gap-2 group cursor-pointer">
+                            <i data-lucide="save" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
+                            Log Monthly Record
+                        </button>
+                    </div>
+
+                    <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="bg-black p-6 rounded-2xl text-white flex flex-col justify-between relative overflow-hidden shadow-md border border-zinc-800">
+                            <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-red-600/20 rounded-full blur-3xl"></div>
+                            <div>
+                                <span class="text-xs font-black tracking-widest text-zinc-400 uppercase">Production Target</span>
+                                <div class="mt-4 flex items-baseline gap-2">
+                                    <span id="disp-expected-int" class="text-6xl font-black tracking-tight text-white">0</span>
+                                    <span class="text-red-500 font-extrabold text-lg">Garments</span>
+                                </div>
+                            </div>
+                            <div class="pt-4 border-t border-zinc-800 flex justify-between items-center text-xs text-zinc-400">
+                                <span>Mathematical Float:</span>
+                                <span id="disp-expected-float" class="font-mono text-zinc-300 font-bold">0.00 units</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-xs flex flex-col justify-between">
+                            <div>
+                                <span class="text-xs font-black tracking-widest text-zinc-400 uppercase">Yield Discrepancy</span>
+                                <div class="mt-4">
+                                    <span id="disp-discrepancy" class="text-6xl font-black tracking-tight text-zinc-300">0</span>
+                                    <span id="disp-disc-label" class="block text-xs font-extrabold mt-1 text-zinc-500 uppercase">Balanced / No Loss</span>
+                                </div>
+                            </div>
+                            <div class="pt-4 border-t border-zinc-100 text-xs text-zinc-500 flex items-center gap-1.5 font-medium">
+                                <i data-lucide="info" class="w-4 h-4 text-zinc-400 shrink-0"></i>
+                                <span>Formula: (Expected − Actual Produced)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="bg-white rounded-2xl border border-zinc-200 shadow-xs overflow-hidden">
+                    <div class="px-6 py-5 border-b border-zinc-200 flex items-center justify-between bg-zinc-50">
+                        <div class="flex items-center gap-2.5">
+                            <i data-lucide="book-open" class="w-5 h-5 text-black"></i>
+                            <h3 class="font-black text-black text-base">Historical Material Yield Logbook</h3>
+                        </div>
+                        <span class="text-xs font-bold text-zinc-500 uppercase tracking-wider">Grouped by Record Date</span>
+                    </div>
+
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-zinc-200 text-xs font-black text-zinc-500 uppercase tracking-wider bg-zinc-100/60">
+                                    <th class="py-3.5 px-6">Material Name</th>
+                                    <th class="py-3.5 px-6">Month / Year</th>
+                                    <th class="py-3.5 px-6">Meters Received</th>
+                                    <th class="py-3.5 px-6">Expected (Int)</th>
+                                    <th class="py-3.5 px-6">Actual Produced</th>
+                                    <th class="py-3.5 px-6">Discrepancy / Lost</th>
+                                    <th class="py-3.5 px-6 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logbook-tbody" class="divide-y divide-zinc-100 text-sm font-medium text-zinc-800">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-2" class="space-y-6 hidden">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-zinc-200 shadow-xs">
+                    <button onclick="addNewSKU()" class="bg-black hover:bg-zinc-800 text-white font-extrabold px-5 py-2.5 rounded-xl text-sm transition-all flex items-center gap-2 shadow-sm cursor-pointer">
+                        <i data-lucide="plus-circle" class="w-4 h-4 text-red-500"></i> Add New Product SKU
+                    </button>
+                    
+                    <div class="flex items-center gap-3">
+                        <div class="text-right hidden sm:block">
+                            <span class="block text-xs font-black text-zinc-400 uppercase">Master Action</span>
+                            <span class="text-xs text-zinc-500 font-bold">Commits sales & recalculates base</span>
+                        </div>
+                        <button onclick="commitCycleReset()" class="bg-red-600 hover:bg-red-700 text-white font-black px-6 py-2.5 rounded-xl text-sm transition-all flex items-center gap-2 shadow-lg shadow-red-600/30 shrink-0 cursor-pointer">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4 stroke-[2.5]"></i> Commit Cycle Reset
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-zinc-200 shadow-xs overflow-hidden">
+                    <div class="overflow-x-auto custom-scrollbar max-h-[calc(100vh-280px)]">
+                        <table id="stock-grid" class="w-full text-left border-collapse relative">
+                            <thead>
+                                <tr class="text-[11px] font-black text-zinc-700 uppercase tracking-wider bg-zinc-200/60 border-b border-zinc-300 sticky top-0 z-10 shadow-xs">
+                                    <th class="py-4 px-4 w-36">SKU ID</th>
+                                    <th class="py-4 px-2 w-20 text-center bg-zinc-300/50" title="Starting base stock">Curr. Base</th>
+                                    <th class="py-4 px-2 w-20 text-center text-black font-extrabold bg-zinc-200/80">Received</th>
+                                    <th class="py-4 px-4 bg-zinc-100 text-black text-center tracking-wider font-sans text-xs border-x border-zinc-300">
+                                        Multi-Channel Sales Deductions & Master Total
+                                    </th>
+                                    <th class="py-4 px-2 w-20 text-center">Cour. Ret</th>
+                                    <th class="py-4 px-2 w-20 text-center">Pkg. Ret</th>
+                                    <th class="py-4 px-2 w-20 text-center bg-red-100 text-red-800 font-black">Damaged</th>
+                                    <th class="py-4 px-4 w-32 text-right bg-black text-white shadow-inner tracking-widest">Final Sum</th>
+                                    <th class="py-4 px-2 w-10 text-center"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="stock-tbody" class="divide-y divide-zinc-200 text-sm font-medium">
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="p-4 bg-zinc-50 border-t border-zinc-200 flex flex-wrap items-center justify-between text-xs text-zinc-500 gap-4">
+                        <div class="flex items-center gap-6 font-bold">
+                            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-red-100 border border-red-400 inline-block"></span> Stock &lt; 20 (Low Alert)</span>
+                            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-white border border-zinc-300 inline-block"></span> Normal Stock Level</span>
+                        </div>
+                        <div class="font-mono text-zinc-700 font-extrabold tracking-wide text-xs">
+                            Formula: Final Sum = (Base + Rec. + Cour.Ret + Pkg.Ret) − (Total Sold + Damaged)
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-3" class="space-y-8 hidden">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-xs flex items-center gap-5">
+                        <div class="p-4 bg-zinc-100 text-black rounded-2xl border border-zinc-200"><i data-lucide="box" class="w-8 h-8"></i></div>
+                        <div>
+                            <span class="text-xs font-black text-zinc-400 uppercase tracking-wider">Tracked SKUs</span>
+                            <h4 id="kpi-total-skus" class="text-3xl font-black text-black mt-1">0</h4>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-xs flex items-center gap-5">
+                        <div class="p-4 bg-black text-white rounded-2xl shadow-md"><i data-lucide="layers" class="w-8 h-8"></i></div>
+                        <div>
+                            <span class="text-xs font-black text-zinc-400 uppercase tracking-wider">Total Active Inventory</span>
+                            <h4 id="kpi-total-stock" class="text-3xl font-black text-black mt-1">0</h4>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-xs flex items-center gap-5">
+                        <div class="p-4 bg-red-100 text-red-600 rounded-2xl border border-red-200"><i data-lucide="alert-triangle" class="w-8 h-8"></i></div>
+                        <div>
+                            <span class="text-xs font-black text-zinc-400 uppercase tracking-wider">All-Time Damaged Goods</span>
+                            <h4 id="kpi-total-damaged" class="text-3xl font-black text-red-600 mt-1">0</h4>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-xs">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="font-black text-black text-lg">Sales Volume per Reset Cycle</h3>
+                            <p class="text-xs text-zinc-500 font-medium">Grand totals committed during cycle resets over time</p>
+                        </div>
+                        <span class="text-xs font-black uppercase tracking-wider px-3 py-1 bg-black text-white rounded-lg shadow-xs">Historical Velocity</span>
+                    </div>
+                    <div class="h-72 w-full">
+                        <canvas id="salesChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-white rounded-2xl border border-red-200 shadow-xs overflow-hidden flex flex-col justify-between">
+                        <div>
+                            <div class="px-6 py-4 bg-red-50 border-b border-red-200 flex items-center justify-between">
+                                <div class="flex items-center gap-2 text-red-700 font-black">
+                                    <i data-lucide="trending-down" class="w-5 h-5"></i>
+                                    <span>Low Stock Alert (&lt; 20 units)</span>
+                                </div>
+                                <span id="count-low-stock" class="text-xs font-black bg-red-600 text-white px-2.5 py-0.5 rounded-full shadow-xs">0</span>
+                            </div>
+                            <div class="divide-y divide-zinc-100 max-h-60 overflow-y-auto custom-scrollbar" id="diag-low-tbody">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-zinc-300 shadow-xs overflow-hidden flex flex-col justify-between">
+                        <div>
+                            <div class="px-6 py-4 bg-black text-white border-b border-zinc-800 flex items-center justify-between">
+                                <div class="flex items-center gap-2 font-black">
+                                    <i data-lucide="package-check" class="w-5 h-5 text-zinc-300"></i>
+                                    <span>Overstock Report (&gt; 100 units)</span>
+                                </div>
+                                <span id="count-over-stock" class="text-xs font-black bg-white text-black px-2.5 py-0.5 rounded-full">0</span>
+                            </div>
+                            <div class="divide-y divide-zinc-100 max-h-60 overflow-y-auto custom-scrollbar" id="diag-over-tbody">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-4" class="space-y-8 hidden">
+                
+                <div class="bg-white rounded-2xl border border-zinc-200 shadow-xs p-6">
+                    <div class="border-b border-zinc-200 pb-4 mb-6 flex items-center justify-between">
+                        <div>
+                            <h3 class="font-black text-black text-lg flex items-center gap-2">
+                                <i data-lucide="settings-2" class="w-5 h-5 text-red-600"></i> Preset Creation Workbench
+                            </h3>
+                            <p class="text-xs text-zinc-500 font-medium">Upload a sample PDF (e.g. Meesho Shipping label or a Fabric PO), click and drag your mouse over the target area to map coordinates.</p>
+                        </div>
+                        <input type="file" id="sample-pdf-input" accept=".pdf" class="hidden" onchange="handleSamplePdfUpload(event)">
+                        <button onclick="document.getElementById('sample-pdf-input').click()" class="bg-black hover:bg-zinc-800 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs transition-all flex items-center gap-2 shadow-xs cursor-pointer">
+                            <i data-lucide="file-up" class="w-4 h-4 text-red-500"></i> Load Sample PDF
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                        <div class="lg:col-span-7 flex flex-col items-center justify-center bg-zinc-950 rounded-xl overflow-hidden min-h-[380px] border border-zinc-800 relative select-none" id="canvas-wrapper">
+                            <div id="canvas-placeholder" class="text-center p-8 text-zinc-600">
+                                <i data-lucide="maximize" class="w-10 h-10 mx-auto mb-2 opacity-40 animate-pulse"></i>
+                                <p class="text-xs font-bold text-zinc-400">No Sample Loaded</p>
+                                <p class="text-[11px] mt-1">Load a standard PDF to enable the interactive coordinate rubber-band.</p>
+                            </div>
+
+                            <div id="crop-draw-zone" class="relative hidden cursor-crosshair">
+                                <canvas id="pdf-render-canvas" class="block shadow-2xl"></canvas>
+                                <div id="crop-ghost" class="absolute hidden border-2 border-red-500 bg-red-500/25 pointer-events-none transition-none shadow-lg"></div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-5 flex flex-col justify-between space-y-4">
+                            <div class="bg-zinc-50 p-5 rounded-xl border border-zinc-200 space-y-4">
+                                <span class="block text-[11px] font-black uppercase tracking-wider text-zinc-400">PostScript Mapped Coordinates</span>
+                                
+                                <div class="grid grid-cols-2 gap-3 text-center font-mono">
+                                    <div class="bg-white p-2.5 rounded-lg border border-zinc-200">
+                                        <span class="block text-[10px] text-zinc-400 font-sans font-bold">X Offset (Left)</span>
+                                        <span id="coord-x" class="text-lg font-black text-black">0</span> pt
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-lg border border-zinc-200">
+                                        <span class="block text-[10px] text-zinc-400 font-sans font-bold">Y Offset (Bottom)</span>
+                                        <span id="coord-y" class="text-lg font-black text-black">0</span> pt
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-lg border border-zinc-200">
+                                        <span class="block text-[10px] text-zinc-400 font-sans font-bold">Slice Width</span>
+                                        <span id="coord-w" class="text-lg font-black text-black">0</span> pt
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-lg border border-zinc-200">
+                                        <span class="block text-[10px] text-zinc-400 font-sans font-bold">Slice Height</span>
+                                        <span id="coord-h" class="text-lg font-black text-black">0</span> pt
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-black text-zinc-700 uppercase tracking-wider mb-1">Preset Label</label>
+                                    <input type="text" id="preset-name-input" placeholder="e.g. Flipkart 4x6 Thermal Tag" class="w-full bg-white border border-zinc-300 rounded-xl px-4 py-3 text-black font-black text-sm focus:ring-2 focus:ring-red-600 outline-none">
+                                </div>
+                            </div>
+
+                            <button onclick="saveMappedPreset()" class="w-full bg-red-600 hover:bg-red-700 text-white font-extrabold py-3.5 rounded-xl shadow-lg shadow-red-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                <i data-lucide="bookmark-plus" class="w-4 h-4"></i> Commit Bounding Preset
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+                    
+                    <div class="md:col-span-7 bg-white rounded-2xl border border-zinc-200 shadow-xs p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between pb-3 mb-4 border-b border-zinc-100">
+                                <span class="text-xs font-black text-zinc-400 uppercase tracking-wider">Saved Preset Vault</span>
+                                <span id="preset-counter" class="text-xs font-black text-zinc-500 font-mono">0 Loaded</span>
+                            </div>
+                            
+                            <div id="presets-container" class="space-y-2.5 max-h-60 overflow-y-auto custom-scrollbar pr-1">
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-zinc-100 text-[11px] text-zinc-400 flex items-center gap-1.5 font-medium">
+                            <i data-lucide="info" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                            <span>Click any preset pill above to arm the batch auto-cropper.</span>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-5 bg-black text-white rounded-2xl p-6 flex flex-col justify-between border border-zinc-800 relative overflow-hidden shadow-xl">
+                        <div class="absolute -right-12 -bottom-12 w-44 h-44 bg-red-600/15 rounded-full blur-3xl"></div>
+                        
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-xs font-black tracking-widest text-red-500 uppercase">Active Execution Engine</span>
+                                <span id="active-preset-badge" class="text-[10px] font-mono bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded border border-zinc-700">NO PRESET ARMED</span>
+                            </div>
+
+                            <input type="file" id="batch-pdf-input" accept=".pdf" multiple class="hidden" onchange="processSelectedPdfBatch(event)">
+                            
+                            <div onclick="triggerBatchUpload()" class="border-2 border-zinc-800 hover:border-red-500/50 bg-zinc-900/50 hover:bg-zinc-900 rounded-2xl p-8 text-center cursor-pointer transition-all group my-2">
+                                <div class="w-12 h-12 rounded-2xl bg-red-600/20 text-red-500 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
+                                    <i data-lucide="scissors" class="w-6 h-6"></i>
+                                </div>
+                                <span class="block font-black text-sm text-white mb-1">Click to Upload Target PDF(s)</span>
+                                <span class="text-xs text-zinc-500 font-medium block">Instant browser RAM render & download</span>
+                            </div>
+                        </div>
+
+                        <div class="text-center font-mono text-[11px] text-zinc-500">
+                            Output formats perfectly to standard 100x150mm thermal rolls.
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <div id="modal-log" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-200">
+        <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border border-zinc-200 scale-95 transition-transform duration-200" id="modal-panel">
+            <div class="bg-black p-6 text-white flex items-center justify-between border-b border-zinc-800">
+                <div class="flex items-center gap-2.5 font-black">
+                    <i data-lucide="calendar" class="w-5 h-5 text-red-500"></i>
+                    <h3 class="text-lg">Select Month & Year</h3>
+                </div>
+                <button onclick="closeLogModal()" class="text-zinc-400 hover:text-white p-1 rounded-lg cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            
+            <div class="p-6 space-y-6">
+                <div>
+                    <label class="block text-xs font-black text-zinc-700 uppercase tracking-wider mb-2">Record Period</label>
+                    <input type="month" id="modal-month-picker" class="w-full bg-zinc-50 border border-zinc-300 rounded-xl p-3.5 text-black font-black focus:ring-2 focus:ring-red-600/20 focus:border-red-600 outline-none">
+                </div>
+
+                <div class="bg-zinc-50 p-4 rounded-2xl border border-zinc-200 space-y-2 text-xs">
+                    <div class="flex justify-between font-bold text-zinc-600"><span>Material Name:</span><span id="mod-snap-name" class="text-black font-extrabold uppercase"></span></div>
+                    <div class="flex justify-between font-bold text-zinc-600"><span>Meters Received:</span><span id="mod-snap-meters" class="text-black font-mono font-black">0</span></div>
+                    <div class="flex justify-between font-bold text-zinc-600"><span>Expected Units:</span><span id="mod-snap-exp" class="text-black font-mono font-black">0</span></div>
+                    <div class="flex justify-between font-bold text-zinc-600"><span>Actual Produced:</span><span id="mod-snap-prod" class="text-black font-mono font-black">0</span></div>
+                    <div class="flex justify-between font-black pt-2 border-t border-zinc-200 text-black text-sm"><span>Discrepancy:</span><span id="mod-snap-disc" class="font-mono font-black">0</span></div>
+                </div>
+
+                <div class="flex gap-3">
+                    <button onclick="closeLogModal()" class="flex-1 bg-zinc-200 hover:bg-zinc-300 text-black font-extrabold py-3 rounded-xl transition-all cursor-pointer">Cancel</button>
+                    <button onclick="confirmAndSaveLog()" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-extrabold py-3 rounded-xl shadow-lg shadow-red-600/30 transition-all cursor-pointer">Commit Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // =======================================================================
+        // 1. SUPABASE CLIENT SETTINGS & STATE BINDING
+        // =======================================================================
+        const SUPABASE_URL = 'https://cbsrsjttbvcjojtwgeef.supabase.co'; 
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNic3JzanR0YnZjam9qdHdnZWVmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI3NDQ0NzMsImV4cCI6MjA5ODMyMDQ3M30.9uKxfzDMmtbF8_qqH9sOFYIn6sGsWgRAYY_YBFc6g_M';
+        
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let materialLogs = [];
+        let salesHistory = [];
+        let allTimeDamaged = 0;
+        let pdfPresets = [];
+        let stockSheet = [];
+
+        function setVisualSyncStatus(status, bgClass) {
+            const dot = document.getElementById('sync-dot');
+            const txt = document.getElementById('sync-text');
+            if (dot && txt) {
+                dot.className = `w-2 h-2 rounded-full ${bgClass} animate-pulse`;
+                txt.innerText = status;
+            }
+        }
+
+        async function loadDataFromSupabase() {
+            setVisualSyncStatus('Syncing...', 'bg-amber-500');
+            try {
+                // Fetch Material Logs
+                const { data: logs, error: e1 } = await supabaseClient.from('material_logs').select('*').order('created_at', { ascending: false });
+                if (e1) throw e1;
+                materialLogs = logs || [];
+
+                // Fetch Stock Sheet Rows
+                const { data: stocks, error: e2 } = await supabaseClient.from('stock_sheet').select('*').order('created_at', { ascending: true });
+                if (e2) throw e2;
+                stockSheet = (stocks || []).map(s => ({
+                    id: s.id, stock: Number(s.stock), rec: Number(s.rec), meesho: Number(s.meesho), 
+                    flipkart: Number(s.flipkart), amazon: Number(s.amazon), cRet: Number(s.c_ret), pRet: Number(s.p_ret), dam: Number(s.dam)
+                }));
+
+                // Fetch Sales Cycle Resets
+                const { data: sales, error: e3 } = await supabaseClient.from('sales_history').select('*').order('id', { ascending: true });
+                if (e3) throw e3;
+                salesHistory = sales || [];
+
+                // Fetch Crop Tool Presets
+                const { data: presets, error: e4 } = await supabaseClient.from('pdf_presets').select('*').order('created_at', { ascending: false });
+                if (e4) throw e4;
+                pdfPresets = presets || [];
+
+                // Fetch All Time Damaged Scalar Metric
+                const { data: settings, error: e5 } = await supabaseClient.from('app_settings').select('*').eq('key', 'all_time_damaged');
+                if (e5) throw e5;
+                allTimeDamaged = settings && settings[0] ? parseFloat(settings[0].value) : 0;
+
+                setVisualSyncStatus('Connected', 'bg-emerald-500');
+            } catch (err) {
+                console.error("Database cloud initialization error:", err);
+                setVisualSyncStatus('Database Offline', 'bg-red-600');
+            }
+        }
+
+        // =======================================================================
+        // 2. PAGE NAVIGATION & UI INITIALIZATION
+        // =======================================================================
+        let salesChartInstance = null;
+
+        function switchPage(pageId) {
+            ['page-1', 'page-2', 'page-3', 'page-4'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+                document.getElementById(`nav-${id}`).classList.remove('bg-zinc-900', 'text-white', 'border-l-4', 'border-red-600');
+            });
+
+            document.getElementById(pageId).classList.remove('hidden');
+            let activeNav = document.getElementById(`nav-${pageId}`);
+            activeNav.classList.add('bg-zinc-900', 'text-white', 'border-l-4', 'border-red-600');
+
+            const titles = {
+                'page-1': { title: 'Material Yield Calculator & Logbook', sub: 'Input raw fabric meters to audit expected vs. actual garment yields' },
+                'page-2': { title: 'Live Stock Sheet', sub: 'Excel-style reactive grid. Calculates multi-channel deductions and net stock instantly' },
+                'page-3': { title: 'Logistics & Analytics', sub: 'High-level inventory valuation, cycle velocity, and low/over-stock diagnostics' },
+                'page-4': { title: 'Preset-Based PDF Batch Cropper', sub: 'Map custom bounding boxes to standard shipping labels and POs for 1-click batch slicing' }
+            };
+            document.getElementById('page-title').innerText = titles[pageId].title;
+            document.getElementById('page-subtitle').innerText = titles[pageId].sub;
+
+            if (pageId === 'page-1') renderLogbookTable();
+            if (pageId === 'page-2') renderStockGrid();
+            if (pageId === 'page-3') renderAnalytics();
+            if (pageId === 'page-4') renderPresetsVault();
+
+            lucide.createIcons();
+        }
+
+        // =======================================================================
+        // 3. PAGE 1: CALCULATOR & LOGBOOK LOGIC
+        // =======================================================================
+        const calcMatNameInp = document.getElementById('calc-mat-name'); 
+        const calcMetersInp = document.getElementById('calc-meters');
+        const calcProdInp = document.getElementById('calc-produced');
+        const dispExpInt = document.getElementById('disp-expected-int');
+        const dispExpFloat = document.getElementById('disp-expected-float');
+        const dispDisc = document.getElementById('disp-discrepancy');
+        const dispDiscLabel = document.getElementById('disp-disc-label');
+
+        function runYieldMath() {
+            let mtr = parseFloat(calcMetersInp.value) || 0;
+            let act = parseInt(calcProdInp.value) || 0;
+
+            let expFloat = mtr / 3.15;
+            let expInt = Math.floor(expFloat);
+            let disc = expInt - act;
+
+            dispExpFloat.innerText = `${expFloat.toFixed(2)} units`;
+            dispExpInt.innerText = expInt;
+            dispDisc.innerText = (mtr === 0 && act === 0) ? '0' : (disc > 0 ? `+${disc}` : disc);
+
+            dispDisc.classList.remove('text-red-600', 'text-black', 'text-zinc-300');
+            if (mtr === 0 && act === 0) {
+                dispDisc.classList.add('text-zinc-300');
+                dispDiscLabel.innerText = "Balanced / No Loss";
+            } else if (disc < 0) {
+                dispDisc.classList.add('text-black'); 
+                dispDiscLabel.innerText = "Surplus Yield";
+            } else if (disc > 0) {
+                dispDisc.classList.add('text-red-600');
+                dispDiscLabel.innerText = "Deficit / Lost Units";
+            } else {
+                dispDisc.classList.add('text-zinc-400');
+                dispDiscLabel.innerText = "Perfect Match";
+            }
+        }
+
+        calcMetersInp.addEventListener('input', runYieldMath);
+        calcProdInp.addEventListener('input', runYieldMath);
+
+        function openLogModal() {
+            let matName = calcMatNameInp.value.trim();
+            if (!matName) return alert("Please enter a Material Name.");
+
+            let mtr = parseFloat(calcMetersInp.value);
+            if (!mtr || mtr <= 0) return alert("Please enter valid Cloth Received meters.");
+
+            let expInt = Math.floor(mtr / 3.15);
+            let act = parseInt(calcProdInp.value) || 0;
+            let disc = expInt - act;
+
+            document.getElementById('mod-snap-name').innerText = matName;
+            document.getElementById('mod-snap-meters').innerText = `${mtr.toFixed(2)} M`;
+            document.getElementById('mod-snap-exp').innerText = `${expInt} Units`;
+            document.getElementById('mod-snap-prod').innerText = `${act} Units`;
+            
+            let discSpan = document.getElementById('mod-snap-disc');
+            discSpan.innerText = disc > 0 ? `-${disc} Loss` : `+${Math.abs(disc)} Surplus`;
+            discSpan.className = disc > 0 ? 'text-red-600 font-mono font-black' : 'text-black font-mono font-black';
+
+            let now = new Date();
+            document.getElementById('modal-month-picker').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+            let modal = document.getElementById('modal-log');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            document.getElementById('modal-panel').classList.remove('scale-95');
+        }
+
+        function closeLogModal() {
+            document.getElementById('modal-log').classList.add('opacity-0', 'pointer-events-none');
+            document.getElementById('modal-panel').classList.add('scale-95');
+        }
+
+        async function confirmAndSaveLog() {
+            let rawMonth = document.getElementById('modal-month-picker').value;
+            if (!rawMonth) return alert("Please select a valid month/year.");
+
+            let [year, monthNum] = rawMonth.split('-');
+            const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            let formattedMonth = `${monthNames[parseInt(monthNum) - 1]} ${year}`;
+
+            let matName = calcMatNameInp.value.trim() || "Unspecified Fabric";
+            let mtr = parseFloat(calcMetersInp.value) || 0;
+            let exp = Math.floor(mtr / 3.15);
+            let prod = parseInt(calcProdInp.value) || 0;
+
+            const newRow = {
+                id: 'LOG-' + Date.now().toString().slice(-6),
+                name: matName,
+                month: formattedMonth,
+                meters: mtr,
+                expected: exp,
+                produced: prod,
+                discrepancy: exp - prod
+            };
+
+            setVisualSyncStatus('Saving...', 'bg-amber-500');
+            const { error } = await supabaseClient.from('material_logs').insert([newRow]);
+            
+            if (error) {
+                alert("Could not post log record: " + error.message);
+                setVisualSyncStatus('Connected', 'bg-emerald-500');
+                return;
+            }
+
+            materialLogs.unshift(newRow);
+            setVisualSyncStatus('Connected', 'bg-emerald-500');
+            renderLogbookTable();
+            closeLogModal();
+            
+            calcMatNameInp.value = '';
+            calcMetersInp.value = '';
+            calcProdInp.value = '';
+            runYieldMath();
+        }
+
+        async function deleteMaterialLog(index) {
+            if (confirm("Permanently delete this material yield record from database?")) {
+                const targetId = materialLogs[index].id;
+                setVisualSyncStatus('Deleting...', 'bg-amber-500');
+                
+                const { error } = await supabaseClient.from('material_logs').delete().eq('id', targetId);
+                if (error) {
+                    alert("Delete rejected: " + error.message);
+                    setVisualSyncStatus('Connected', 'bg-emerald-500');
+                    return;
+                }
+
+                materialLogs.splice(index, 1);
+                setVisualSyncStatus('Connected', 'bg-emerald-500');
+                renderLogbookTable();
+            }
+        }
+
+        async function addMetersToLog(index, inputElement) {
+            let addedMeters = parseFloat(inputElement.value);
+            if (isNaN(addedMeters) || addedMeters === 0) return;
+
+            let log = materialLogs[index];
+            log.meters = Math.max(0, log.meters + addedMeters);
+            log.expected = Math.floor(log.meters / 3.15);
+            log.discrepancy = log.expected - log.produced;
+
+            setVisualSyncStatus('Saving...', 'bg-amber-500');
+            const { error } = await supabaseClient.from('material_logs').update({
+                meters: log.meters, expected: log.expected, discrepancy: log.discrepancy
+            }).eq('id', log.id);
+
+            if (error) alert("Database write failed: " + error.message);
+            
+            setVisualSyncStatus('Connected', 'bg-emerald-500');
+            renderLogbookTable();
+        }
+
+        async function addProducedCountToLog(index, inputElement) {
+            let addedValue = parseInt(inputElement.value);
+            if (isNaN(addedValue) || addedValue === 0) return;
+
+            let log = materialLogs[index];
+            log.produced += addedValue;
+            log.discrepancy = log.expected - log.produced;
+
+            setVisualSyncStatus('Saving...', 'bg-amber-500');
+            const { error } = await supabaseClient.from('material_logs').update({
+                produced: log.produced, discrepancy: log.discrepancy
+            }).eq('id', log.id);
+
+            if (error) alert("Database write failed: " + error.message);
+
+            setVisualSyncStatus('Connected', 'bg-emerald-500');
+            renderLogbookTable(); 
+        }
+
+        function renderLogbookTable() {
+            const tbody = document.getElementById('logbook-tbody');
+            tbody.innerHTML = '';
+
+            if (materialLogs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-zinc-400 font-medium">No historical records logged yet. Use the calculator above to create your first entry.</td></tr>`;
+                return;
+            }
+
+            materialLogs.forEach((log, idx) => {
+                let discClass = log.discrepancy > 0 ? 'text-white bg-red-600 border-red-700' : (log.discrepancy < 0 ? 'text-white bg-black border-black' : 'text-zinc-700 bg-zinc-200 border-zinc-300');
+                let discPrefix = log.discrepancy > 0 ? '-' : '+';
+                let discText = log.discrepancy === 0 ? 'Balanced' : `${discPrefix}${Math.abs(log.discrepancy)} units`;
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-zinc-100/80 transition-colors">
+                        <td class="py-4 px-6 font-black text-black uppercase">${log.name || 'Unspecified Fabric'}</td>
+                        <td class="py-4 px-6 font-bold text-zinc-600">${log.month}</td>
+                        
+                        <td class="py-4 px-6">
+                            <div class="flex items-center gap-2 font-mono">
+                                <span class="font-bold text-black min-w-[64px]">${Number(log.meters).toFixed(2)} M</span>
+                                <input type="number" 
+                                       step="0.01"
+                                       placeholder="+0.0" 
+                                       title="Type additional +/- fabric meters and hit Enter"
+                                       class="w-16 bg-white border border-zinc-300 focus:border-red-600 rounded-lg px-2 py-1 text-xs font-bold text-black focus:ring-2 focus:ring-red-600/20 outline-none transition-all shadow-2xs font-sans"
+                                       onkeydown="if(event.key === 'Enter') addMetersToLog(${idx}, this)"
+                                >
+                            </div>
+                        </td>
+
+                        <td class="py-4 px-6 font-bold">${log.expected}</td>
+                        
+                        <td class="py-4 px-6">
+                            <div class="flex items-center gap-2">
+                                <span class="font-black text-black text-base min-w-[28px]">${log.produced}</span>
+                                <input type="number" 
+                                       placeholder="+0" 
+                                       title="Type units finished today and hit Enter to append"
+                                       class="w-16 bg-white border border-zinc-300 focus:border-red-600 rounded-lg px-2 py-1 text-xs font-bold text-black focus:ring-2 focus:ring-red-600/20 outline-none transition-all shadow-2xs"
+                                       onkeydown="if(event.key === 'Enter') addProducedCountToLog(${idx}, this)"
+                                >
+                            </div>
+                        </td>
+
+                        <td class="py-4 px-6">
+                            <span class="px-3 py-1 rounded-md border text-xs font-black inline-block shadow-2xs ${discClass}">${discText}</span>
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            <button onclick="deleteMaterialLog(${idx})" class="p-2 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all cursor-pointer" title="Delete record">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+            lucide.createIcons();
+        }
+
+        // =======================================================================
+        // 4. PAGE 2: LIVE SPREADSHEET MATH & REACTIVITY
+        // =======================================================================
+        function renderStockGrid() {
+            const tbody = document.getElementById('stock-tbody');
+            tbody.innerHTML = '';
+
+            stockSheet.forEach((item, index) => {
+                let isLow = item.stock < 20;
+                let rowBg = isLow ? 'bg-red-50/90 hover:bg-red-100/80' : 'bg-white hover:bg-zinc-50';
+
+                tbody.innerHTML += `
+                    <tr data-index="${index}" class="transition-colors border-b border-zinc-200 ${rowBg}">
+                        <td class="py-3 px-4 font-mono font-bold">
+                            <input type="text" class="inp-id bg-transparent w-full font-black text-black uppercase focus:outline-none focus:bg-white focus:ring-2 focus:ring-black rounded px-1.5 py-1" value="${item.id}">
+                        </td>
+                        <td class="py-3 px-2 bg-zinc-100/50">
+                            <input type="number" class="inp-stock w-full text-center font-black text-black bg-transparent focus:outline-none focus:bg-white focus:ring-1 focus:ring-black rounded py-1" value="${item.stock}">
+                        </td>
+                        <td class="py-3 px-2 bg-zinc-200/50">
+                            <input type="number" class="inp-rec w-full text-center font-black text-black bg-transparent focus:outline-none focus:bg-white focus:ring-1 focus:ring-black rounded py-1" value="${item.rec}">
+                        </td>
+                        <td class="py-3 px-4 bg-zinc-100/90 border-x border-zinc-200">
+                            <div class="flex items-center justify-between gap-4 font-mono">
+                                <div class="flex items-center gap-3 text-xs">
+                                    <div class="flex flex-col items-center">
+                                        <span class="text-[10px] font-sans font-black text-black uppercase tracking-wider mb-1">Meesho</span>
+                                        <input type="number" class="inp-m w-16 text-center bg-white border border-zinc-300 rounded-lg text-black font-black text-sm focus:ring-2 focus:ring-red-600 outline-none py-1.5 shadow-2xs" value="${item.meesho}" title="Meesho">
+                                    </div>
+                                    <div class="flex flex-col items-center">
+                                        <span class="text-[10px] font-sans font-black text-black uppercase tracking-wider mb-1">Flipkart</span>
+                                        <input type="number" class="inp-f w-16 text-center bg-white border border-zinc-300 rounded-lg text-black font-black text-sm focus:ring-2 focus:ring-red-600 outline-none py-1.5 shadow-2xs" value="${item.flipkart}" title="Flipkart">
+                                    </div>
+                                    <div class="flex flex-col items-center">
+                                        <span class="text-[10px] font-sans font-black text-black uppercase tracking-wider mb-1">Amazon</span>
+                                        <input type="number" class="inp-a w-16 text-center bg-white border border-zinc-300 rounded-lg text-black font-black text-sm focus:ring-2 focus:ring-red-600 outline-none py-1.5 shadow-2xs" value="${item.amazon}" title="Amazon">
+                                    </div>
+                                </div>
+                                <div class="text-center pl-3 border-l border-zinc-300 shrink-0 min-w-[64px]">
+                                    <span class="block text-[9px] font-black uppercase tracking-tight text-red-600 font-sans leading-none mb-1">Total<br>Sold</span>
+                                    <span class="txt-master-sold font-black text-black text-lg">0</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3 px-2">
+                            <input type="number" class="inp-cret w-full text-center font-bold text-zinc-800 bg-transparent focus:outline-none focus:bg-white focus:ring-1 focus:ring-black rounded py-1" value="${item.cRet}">
+                        </td>
+                        <td class="py-3 px-2">
+                            <input type="number" class="inp-pret w-full text-center font-bold text-zinc-800 bg-transparent focus:outline-none focus:bg-white focus:ring-1 focus:ring-black rounded py-1" value="${item.pRet}">
+                        </td>
+                        <td class="py-3 px-2 bg-red-50/60">
+                            <input type="number" class="inp-dam w-full text-center font-black text-red-700 bg-transparent focus:outline-none focus:bg-white focus:ring-1 focus:ring-red-600 rounded py-1" value="${item.dam}">
+                        </td>
+                        <td class="py-3 px-4 text-right bg-black text-white font-mono font-black text-base tracking-widest shadow-sm txt-final">
+                            0
+                        </td>
+                        <td class="py-3 px-2 text-center">
+                            <button onclick="removeSKU(${index})" class="text-zinc-400 hover:text-red-600 p-1 rounded transition-colors cursor-pointer" title="Delete SKU"><i data-lucide="x" class="w-4 h-4"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            lucide.createIcons();
+            document.querySelectorAll('#stock-tbody tr').forEach(row => updateRowMath(row, false));
+        }
+
+        async function updateRowMath(trNode, shouldPersistCloud = true) {
+            let idx = parseInt(trNode.getAttribute('data-index'));
+            let item = stockSheet[idx];
+
+            item.id = trNode.querySelector('.inp-id').value.trim();
+            item.stock = parseFloat(trNode.querySelector('.inp-stock').value) || 0;
+            item.rec = parseFloat(trNode.querySelector('.inp-rec').value) || 0;
+            item.meesho = parseFloat(trNode.querySelector('.inp-m').value) || 0;
+            item.flipkart = parseFloat(trNode.querySelector('.inp-f').value) || 0;
+            item.amazon = parseFloat(trNode.querySelector('.inp-a').value) || 0;
+            item.cRet = parseFloat(trNode.querySelector('.inp-cret').value) || 0;
+            item.pRet = parseFloat(trNode.querySelector('.inp-pret').value) || 0;
+            item.dam = parseFloat(trNode.querySelector('.inp-dam').value) || 0;
+
+            let totalSold = item.meesho + item.flipkart + item.amazon;
+            let finalSum = (item.stock + item.rec + item.cRet + item.pRet) - (totalSold + item.dam);
+
+            trNode.querySelector('.txt-master-sold').innerText = totalSold;
+            let finalEl = trNode.querySelector('.txt-final');
+            finalEl.innerText = finalSum;
+            
+            finalEl.className = `py-3 px-4 text-right bg-black font-mono font-black text-base tracking-widest shadow-sm txt-final ${finalSum < 0 ? 'text-red-500' : (finalSum === 0 ? 'text-zinc-500' : 'text-white')}`;
+
+            if (item.stock < 20) {
+                trNode.classList.add('bg-red-50/90', 'hover:bg-red-100/80');
+                trNode.classList.remove('bg-white', 'hover:bg-zinc-50');
+            } else {
+                trNode.classList.add('bg-white', 'hover:bg-zinc-50');
+                trNode.classList.remove('bg-red-50/90', 'hover:bg-red-100/80');
+            }
+
+            if (shouldPersistCloud) {
+                setVisualSyncStatus('Saving Grid...', 'bg-amber-500');
+                const { error } = await supabaseClient.from('stock_sheet').upsert({
+                    id: item.id, stock: item.stock, rec: item.rec, meesho: item.meesho,
+                    flipkart: item.flipkart, amazon: item.amazon, c_ret: item.cRet, p_ret: item.pRet, dam: item.dam
+                });
+                if (error) console.error("Cloud grid upsert failed:", error);
+                setVisualSyncStatus('Connected', 'bg-emerald-500');
+            }
+        }
+
+        // Switched from 'input' to 'change' event to preserve database write quotas and prevent stuttering
+        document.getElementById('stock-grid').addEventListener('change', function(e) {
+            let parentRow = e.target.closest('tr');
+            if (parentRow && parentRow.hasAttribute('data-index')) {
+                updateRowMath(parentRow, true);
+            }
+        });
+
+        async function addNewSKU() {
+            let newId = "PRL-SKU-" + String(stockSheet.length + 1).padStart(3, '0');
+            const newRowObj = { id: newId, stock: 50, rec: 0, meesho: 0, flipkart: 0, amazon: 0, cRet: 0, pRet: 0, dam: 0 };
+            
+            setVisualSyncStatus('Adding SKU...', 'bg-amber-500');
+            const { error } = await supabaseClient.from('stock_sheet').insert({
+                id: newRowObj.id, stock: newRowObj.stock, rec: newRowObj.rec, meesho: newRowObj.meesho,
+                flipkart: newRowObj.flipkart, amazon: newRowObj.amazon, c_ret: newRowObj.cRet, p_ret: newRowObj.pRet, dam: newRowObj.dam
+            });
+
+            if (error) {
+                alert("Database insertion error: " + error.message);
+                setVisualSyncStatus('Connected', 'bg-emerald-500');
+                return;
+            }
+
+            stockSheet.push(newRowObj);
+            setVisualSyncStatus('Connected', 'bg-emerald-500');
+            renderStockGrid();
+            let container = document.querySelector('#page-2 .custom-scrollbar');
+            if (container) container.scrollTop = container.scrollHeight;
+        }
+
+        async function removeSKU(index) {
+            if (confirm(`Remove SKU "${stockSheet[index].id}" entirely from database instance?`)) {
+                const targetId = stockSheet[index].id;
+                setVisualSyncStatus('Removing SKU...', 'bg-amber-500');
+
+                const { error } = await supabaseClient.from('stock_sheet').delete().eq('id', targetId);
+                if (error) {
+                    alert("Delete failed: " + error.message);
+                    setVisualSyncStatus('Connected', 'bg-emerald-500');
+                    return;
+                }
+
+                stockSheet.splice(index, 1);
+                setVisualSyncStatus('Connected', 'bg-emerald-500');
+                renderStockGrid();
+            }
+        }
+
+        async function commitCycleReset() {
+            let cycleGrandSold = stockSheet.reduce((acc, item) => acc + (item.meesho + item.flipkart + item.amazon), 0);
+            let cycleDamaged = stockSheet.reduce((acc, item) => acc + item.dam, 0);
+
+            if (!confirm(`CRITICAL SYSTEM WARNING:\n\nYou are about to commit the active accounting cycle to Supabase Cloud.\nThis will log a total of ${cycleGrandSold} sold units into history, permanently convert all 'Final Sums' into the new 'Current Stock Base', and reset operational counters back to 0.\n\nDo you wish to proceed?`)) return;
+
+            setVisualSyncStatus('Committing...', 'bg-amber-500');
+            let timestamp = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            
+            // 1. Post historical entry
+            const { error: errHist } = await supabaseClient.from('sales_history').insert({ time: timestamp, sold: cycleGrandSold });
+            if (errHist) { alert("Reset canceled, history block error: " + errHist.message); setVisualSyncStatus('Connected', 'bg-emerald-500'); return; }
+
+            // 2. Adjust Master app metrics
+            allTimeDamaged += cycleDamaged;
+            await supabaseClient.from('app_settings').upsert({ key: 'all_time_damaged', value: allTimeDamaged.toString() });
+
+            // 3. Local structural recalculation adjustments
+            stockSheet.forEach(item => {
+                let totalSold = item.meesho + item.flipkart + item.amazon;
+                let finalSum = (item.stock + item.rec + item.cRet + item.pRet) - (totalSold + item.dam);
+                
+                item.stock = finalSum;
+                item.rec = 0;
+                item.meesho = 0;
+                item.flipkart = 0;
+                item.amazon = 0;
+                item.cRet = 0;
+                item.pRet = 0;
+                item.dam = 0;
+            });
+
+            // 4. Batch rebase push to server
+            const upsertPayload = stockSheet.map(item => ({
+                id: item.id, stock: item.stock, rec: item.rec, meesho: item.meesho,
+                flipkart: item.flipkart, amazon: item.amazon, c_ret: item.cRet, p_ret: item.pRet, dam: item.dam
+            }));
+            
+            const { error: errSheet } = await supabaseClient.from('stock_sheet').upsert(upsertPayload);
+            if (errSheet) alert("Error re-basing rows on backend database: " + errSheet.message);
+
+            salesHistory.push({ time: timestamp, sold: cycleGrandSold });
+            setVisualSyncStatus('Connected', 'bg-emerald-500');
+            renderStockGrid();
+            renderAnalytics();
+            alert("Cycle Successfully Committed to Supabase! Ledger re-based cleanly.");
+        }
+
+
+        // =======================================================================
+        // 5. PAGE 3: LOGISTICS, ANALYTICS & DIAGNOSTICS
+        // =======================================================================
+        function renderAnalytics() {
+            let totalStockUnits = stockSheet.reduce((acc, item) => acc + item.stock, 0);
+            document.getElementById('kpi-total-skus').innerText = stockSheet.length;
+            document.getElementById('kpi-total-stock').innerText = totalStockUnits.toLocaleString();
+            document.getElementById('kpi-total-damaged').innerText = allTimeDamaged.toLocaleString();
+
+            let ctx = document.getElementById('salesChart').getContext('2d');
+            if (salesChartInstance) salesChartInstance.destroy();
+
+            let chartLabels = salesHistory.map(s => s.time);
+            let chartData = salesHistory.map(s => s.sold);
+
+            if (salesHistory.length === 0) {
+                chartLabels = ["No Resets Committed"];
+                chartData = [0];
+            }
+
+            salesChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        label: 'Total Units Sold per Cycle',
+                        data: chartData,
+                        backgroundColor: '#dc2626', 
+                        hoverBackgroundColor: '#b91c1c',
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f4f5f7' }, ticks: { font: { weight: 'bold', color: '#000' } } },
+                        x: { grid: { display: false }, ticks: { font: { size: 11, weight: 'bold', color: '#71717a' } } }
+                    }
+                }
+            });
+
+            let lowItems = stockSheet.filter(item => item.stock < 20);
+            document.getElementById('count-low-stock').innerText = lowItems.length;
+            let lowTbody = document.getElementById('diag-low-tbody');
+            lowTbody.innerHTML = lowItems.length === 0 
+                ? `<div class="p-6 text-center text-zinc-400 text-xs font-bold">All SKUs are completely secure above 20 units.</div>` 
+                : lowItems.map(item => `
+                    <div class="px-6 py-3 flex items-center justify-between hover:bg-white transition-colors">
+                        <span class="font-mono font-extrabold text-black">${item.id}</span>
+                        <span class="font-black text-red-600 bg-red-50 border border-red-200 px-2.5 py-0.5 rounded-md text-xs shadow-2xs">${item.stock} Units Left</span>
+                    </div>`).join('');
+
+            let overItems = stockSheet.filter(item => item.stock > 100);
+            document.getElementById('count-over-stock').innerText = overItems.length;
+            let overTbody = document.getElementById('diag-over-tbody');
+            overTbody.innerHTML = overItems.length === 0 
+                ? `<div class="p-6 text-center text-zinc-400 text-xs font-bold">No overstocked units exceeding 100 detected.</div>` 
+                : overItems.map(item => `
+                    <div class="px-6 py-3 flex items-center justify-between hover:bg-zinc-50 transition-colors">
+                        <span class="font-mono font-extrabold text-black">${item.id}</span>
+                        <span class="font-black text-black bg-zinc-200 border border-zinc-300 px-2.5 py-0.5 rounded-md text-xs">${item.stock} Units Stocked</span>
+                    </div>`).join('');
+        }
+
+        // =======================================================================
+        // 7. PAGE 4 | PRESET PDF CROPPER ENGINE
+        // =======================================================================
+        if (typeof pdfjsLib !== 'undefined') {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        let pdfNativeMeta = null; 
+        let rawMouseBox = null;   
+        let isRubberBanding = false;
+        let startPtX = 0, startPtY = 0;
+        let armedPreset = null;
+
+        const drawLayer = document.getElementById('crop-draw-zone');
+        const ghostBox = document.getElementById('crop-ghost');
+
+        async function handleSamplePdfUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const arrayBuffer = await file.arrayBuffer();
+            const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+            
+            loadingTask.promise.then(async (pdf) => {
+                const page = await pdf.getPage(1);
+                const viewport1x = page.getViewport({ scale: 1.0 });
+
+                const targetWidth = Math.min(650, window.innerWidth - 350); 
+                const scale = targetWidth / viewport1x.width;
+                const scaledViewport = page.getViewport({ scale });
+
+                const canvas = document.getElementById('pdf-render-canvas');
+                const context = canvas.getContext('2d');
+                canvas.width = scaledViewport.width;
+                canvas.height = scaledViewport.height;
+
+                pdfNativeMeta = {
+                    nativeW: viewport1x.width,
+                    nativeH: viewport1x.height,
+                    scaleFactor: viewport1x.width / canvas.width 
+                };
+
+                document.getElementById('canvas-placeholder').classList.add('hidden');
+                drawLayer.classList.remove('hidden');
+
+                await page.render({ canvasContext: context, viewport: scaledViewport }).promise;
+            }).catch(err => alert("Could not render PDF sample: " + err.message));
+
+            event.target.value = '';
+        }
+
+        drawLayer.addEventListener('mousedown', (e) => {
+            if (!pdfNativeMeta) return;
+            const bRect = drawLayer.getBoundingClientRect();
+            startPtX = e.clientX - bRect.left;
+            startPtY = e.clientY - bRect.top;
+            isRubberBanding = true;
+            
+            ghostBox.style.left = startPtX + 'px';
+            ghostBox.style.top = startPtY + 'px';
+            ghostBox.style.width = '0px';
+            ghostBox.style.height = '0px';
+            ghostBox.classList.remove('hidden');
+        });
+
+        drawLayer.addEventListener('mousemove', (e) => {
+            if (!isRubberBanding) return;
+            const bRect = drawLayer.getBoundingClientRect();
+            let curX = Math.max(0, Math.min(e.clientX - bRect.left, bRect.width));
+            let curY = Math.max(0, Math.min(e.clientY - bRect.top, bRect.height));
+
+            let pxX = Math.min(startPtX, curX);
+            let pxY = Math.min(startPtY, curY);
+            let pxW = Math.abs(curX - startPtX);
+            let pxH = Math.abs(curY - startPtY);
+
+            ghostBox.style.left = pxX + 'px';
+            ghostBox.style.top = pxY + 'px';
+            ghostBox.style.width = pxW + 'px';
+            ghostBox.style.height = pxH + 'px';
+
+            rawMouseBox = { x: pxX, y: pxY, w: pxW, h: pxH };
+            liveComputePostScript();
+        });
+
+        window.addEventListener('mouseup', () => { isRubberBanding = false; });
+
+        function liveComputePostScript() {
+            if (!rawMouseBox || !pdfNativeMeta) return;
+            let sf = pdfNativeMeta.scaleFactor;
+            
+            let ptW = Math.round(rawMouseBox.w * sf);
+            let ptH = Math.round(rawMouseBox.h * sf);
+            let ptX = Math.round(rawMouseBox.x * sf);
+            
+            let ptY = Math.round(pdfNativeMeta.nativeH - ((rawMouseBox.y + rawMouseBox.h) * sf));
+
+            document.getElementById('coord-x').innerText = ptX;
+            document.getElementById('coord-y').innerText = ptY;
+            document.getElementById('coord-w').innerText = ptW;
+            document.getElementById('coord-h').innerText = ptH;
+        }
+
+        async function saveMappedPreset() {
+            let label = document.getElementById('preset-name-input').value.trim();
+            if (!label) return alert("Please type a label for this preset.");
+            if (!rawMouseBox) return alert("Define bounding box measurements on sample canvas first.");
+
+            let sf = pdfNativeMeta.scaleFactor;
+            const newPresetRow = {
+                id: 'PRST-' + Date.now().toString().slice(-4),
+                name: label,
+                x: Math.round(rawMouseBox.x * sf),
+                y: Math.round(pdfNativeMeta.nativeH - ((rawMouseBox.y + rawMouseBox.h) * sf)),
+                w: Math.round(rawMouseBox.w * sf),
+                h: Math.round(rawMouseBox.h * sf)
+            };
+
+            setVisualSyncStatus('Saving Preset...', 'bg-amber-500');
+            const { error } = await supabaseClient.from('pdf_presets').insert([newPresetRow]);
+            
+            if (error) {
+                alert("Could not append bounding preset: " + error.message);
+                setVisualSyncStatus('Connected', 'bg-emerald-500');
+                return;
+            }
+
+            pdfPresets.unshift(newPresetRow);
+            setVisualSyncStatus('Connected', 'bg-emerald-500');
+            renderPresetsVault();
+            document.getElementById('preset-name-input').value = '';
+            alert(`Preset "${label}" mapped successfully to cloud server!`);
+        }
+
+        function renderPresetsVault() {
+            const vault = document.getElementById('presets-container');
+            vault.innerHTML = '';
+            document.getElementById('preset-counter').innerText = `${pdfPresets.length} Mapped`;
+
+            if (pdfPresets.length === 0) {
+                vault.innerHTML = `<div class="py-6 text-center text-zinc-400 text-xs font-bold">No crop presets mapped.</div>`;
+            } else {
+                pdfPresets.forEach(p => {
+                    let isArmed = armedPreset && armedPreset.id === p.id;
+                    let borderCol = isArmed ? 'border-red-600 bg-red-50/50' : 'border-zinc-200 hover:border-zinc-300 bg-white';
+                    
+                    vault.innerHTML += `
+                        <div class="p-3.5 rounded-xl border ${borderCol} flex items-center justify-between transition-all">
+                            <div>
+                                <span class="font-black text-black text-sm block">${p.name}</span>
+                                <span class="text-[10px] font-mono text-zinc-400">Slice Dims: ${p.w}x${p.h} pt | Pos: (${p.x}, ${p.y})</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="armPreset('${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${isArmed ? 'bg-red-600 text-white shadow-md shadow-red-600/30' : 'bg-black text-white hover:bg-zinc-800'}">
+                                    ${isArmed ? 'ARMED ACTIVE' : 'Arm Preset'}
+                                </button>
+                                <button onclick="deletePreset('${p.id}')" class="p-1.5 text-zinc-400 hover:text-red-600 rounded-lg transition-colors cursor-pointer" title="Delete Preset">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            if (!armedPreset && pdfPresets.length > 0) armPreset(pdfPresets[0].id);
+            lucide.createIcons();
+        }
+
+        function armPreset(id) {
+            armedPreset = pdfPresets.find(p => p.id === id);
+            document.getElementById('active-preset-badge').innerText = armedPreset ? `[ ${armedPreset.name} ]` : "NONE";
+            document.getElementById('active-preset-badge').className = armedPreset ? "text-[10px] font-mono bg-red-500/20 text-red-400 px-2.5 py-0.5 rounded border border-red-500/30 font-black" : "text-[10px] font-mono bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded border border-zinc-700";
+            renderPresetsVault();
+        }
+
+        async function deletePreset(id) {
+            if (confirm("Permanently wipe this preset bounding profile?")) {
+                setVisualSyncStatus('Dropping Preset...', 'bg-amber-500');
+                const { error } = await supabaseClient.from('pdf_presets').delete().eq('id', id);
+                
+                if (error) {
+                    alert("Delete failed: " + error.message);
+                    setVisualSyncStatus('Connected', 'bg-emerald-500');
+                    return;
+                }
+
+                pdfPresets = pdfPresets.filter(p => p.id !== id);
+                if (armedPreset && armedPreset.id === id) armedPreset = null;
+                setVisualSyncStatus('Connected', 'bg-emerald-500');
+                renderPresetsVault();
+            }
+        }
+
+        function triggerBatchUpload() {
+            if (!armedPreset) return alert("Arm a preset from your saved vault first!");
+            document.getElementById('batch-pdf-input').click();
+        }
+
+        async function processSelectedPdfBatch(event) {
+            const files = event.target.files;
+            if (!files || files.length === 0 || !armedPreset) return;
+
+            for (let i = 0; i < files.length; i++) {
+                let file = files[i];
+                try {
+                    let arrayBuffer = await file.arrayBuffer();
+                    let pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
+                    let pages = pdfDoc.getPages();
+
+                    pages.forEach(pg => {
+                        pg.setCropBox(Number(armedPreset.x), Number(armedPreset.y), Number(armedPreset.w), Number(armedPreset.h));
+                    });
+
+                    let modifiedBytes = await pdfDoc.save();
+                    let blob = new Blob([modifiedBytes], { type: 'application/pdf' });
+                    let link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = file.name.replace('.pdf', `_[${armedPreset.name.replace(/[^a-zA-Z0-9]/g,'')}].pdf`);
+                    link.click();
+                } catch (err) {
+                    alert(`Failed to crop ${file.name}: ${err.message}`);
+                }
+            }
+            event.target.value = '';
+        }
+
+        window.onload = async () => {
+            switchPage('page-1');
+            await loadDataFromSupabase();
+            runYieldMath();
+            renderLogbookTable();
+            renderStockGrid();
+            renderAnalytics();
+            renderPresetsVault();
+        };
+    </script>
+</body>
+</html>
