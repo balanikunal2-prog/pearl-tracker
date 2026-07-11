@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>PEARL | Apparel Stock & Material Account Keeping Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -21,36 +21,50 @@
         /* Prevent input spinners on number fields for clean grid look */
         input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
         input[type=number] { -moz-appearance: textfield; }
+        /* Enable smooth momentum scrolling on mobile devices */
+        .custom-scrollbar { -webkit-overflow-scrolling: touch; }
+        /* Prevent iOS automatic zoom on form input focus by ensuring at least 16px font-size on mobile */
+        @media screen and (max-width: 768px) {
+            input, select, textarea { font-size: 16px !important; }
+        }
     </style>
 </head>
-<body class="bg-zinc-100 text-zinc-900 font-sans antialiased flex h-screen overflow-hidden selection:bg-red-600 selection:text-white">
+<body class="bg-zinc-100 text-zinc-900 font-sans antialiased flex h-screen overflow-hidden selection:bg-red-600 selection:text-white relative">
 
-    <aside class="w-64 bg-black text-zinc-400 flex flex-col justify-between shrink-0 shadow-2xl z-20 border-r border-zinc-900">
+    <!-- Mobile Sidebar Backdrop Overlay -->
+    <div id="sidebar-overlay" onclick="closeSidebar()" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 hidden md:hidden transition-opacity duration-300"></div>
+
+    <aside id="main-sidebar" class="w-64 bg-black text-zinc-400 flex flex-col justify-between shrink-0 shadow-2xl z-40 border-r border-zinc-900 fixed md:static inset-y-0 left-0 transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
         <div>
-            <div class="h-20 flex items-center px-6 gap-3 border-b border-zinc-900 bg-zinc-950">
-                <div class="bg-red-600 p-2.5 rounded-xl text-white shadow-lg shadow-red-600/30 flex items-center justify-center">
-                    <i data-lucide="gem" class="w-6 h-6"></i>
+            <div class="h-20 flex items-center justify-between px-6 border-b border-zinc-900 bg-zinc-950">
+                <div class="flex items-center gap-3">
+                    <div class="bg-red-600 p-2.5 rounded-xl text-white shadow-lg shadow-red-600/30 flex items-center justify-center">
+                        <i data-lucide="gem" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-black text-white leading-tight tracking-wider text-xl">PEARL</h1>
+                        <p class="text-[10px] text-red-500 font-bold tracking-widest uppercase">Apparel Central</p>
+                    </div>
                 </div>
-                <div>
-                    <h1 class="font-black text-white leading-tight tracking-wider text-xl">PEARL</h1>
-                    <p class="text-[10px] text-red-500 font-bold tracking-widest uppercase">Apparel Central</p>
-                </div>
+                <button onclick="closeSidebar()" class="md:hidden text-zinc-400 hover:text-white p-1 rounded-lg cursor-pointer">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
             </div>
 
             <nav class="p-4 space-y-1.5">
-                <button onclick="switchPage('page-1')" id="nav-page-1" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all duration-200 text-zinc-400 hover:bg-zinc-900 hover:text-white">
+                <button onclick="switchPage('page-1')" id="nav-page-1" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all duration-200 text-zinc-400 hover:bg-zinc-900 hover:text-white cursor-pointer">
                     <i data-lucide="scissors" class="w-5 h-5 text-red-500"></i>
                     Material Logbook
                 </button>
-                <button onclick="switchPage('page-2')" id="nav-page-2" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all duration-200 text-zinc-400 hover:bg-zinc-900 hover:text-white">
+                <button onclick="switchPage('page-2')" id="nav-page-2" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all duration-200 text-zinc-400 hover:bg-zinc-900 hover:text-white cursor-pointer">
                     <i data-lucide="table" class="w-5 h-5 text-zinc-200"></i>
                     Live Stock Sheet
                 </button>
-                <button onclick="switchPage('page-3')" id="nav-page-3" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all duration-200 text-zinc-400 hover:bg-zinc-900 hover:text-white">
+                <button onclick="switchPage('page-3')" id="nav-page-3" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all duration-200 text-zinc-400 hover:bg-zinc-900 hover:text-white cursor-pointer">
                     <i data-lucide="trending-up" class="w-5 h-5 text-zinc-400"></i>
                     Analytics & KPIs
                 </button>
-                <button onclick="switchPage('page-4')" id="nav-page-4" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all duration-200 text-zinc-400 hover:bg-zinc-900 hover:text-white">
+                <button onclick="switchPage('page-4')" id="nav-page-4" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all duration-200 text-zinc-400 hover:bg-zinc-900 hover:text-white cursor-pointer">
                     <i data-lucide="crop" class="w-5 h-5 text-purple-400"></i>
                     Preset PDF Cropper
                 </button>
@@ -68,24 +82,29 @@
 
     <main class="flex-1 flex flex-col h-screen overflow-y-auto custom-scrollbar bg-zinc-100/80">
 
-        <header class="h-20 bg-white border-b border-zinc-200 flex items-center justify-between px-8 shrink-0 shadow-xs z-10">
-            <div>
-                <h2 id="page-title" class="text-2xl font-black text-black tracking-tight">Dashboard View</h2>
-                <p id="page-subtitle" class="text-xs text-zinc-500 font-medium">Manage your material yield, live inventory, and multi-channel sales</p>
-            </div>
+        <header class="min-h-20 py-3 sm:py-0 bg-white border-b border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between px-4 sm:px-8 shrink-0 shadow-xs z-10 gap-3 sm:gap-0">
             <div class="flex items-center gap-3">
-                <span class="text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-200 px-3.5 py-1.5 rounded-full flex items-center gap-1.5 shadow-2xs">
-                    <i data-lucide="cloud" class="w-3.5 h-3.5"></i> Cloud Database Integrated
+                <button onclick="toggleSidebar()" class="md:hidden p-2 -ml-2 text-black hover:bg-zinc-100 rounded-xl transition-colors cursor-pointer" title="Open Menu">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+                <div>
+                    <h2 id="page-title" class="text-xl sm:text-2xl font-black text-black tracking-tight">Dashboard View</h2>
+                    <p id="page-subtitle" class="text-[11px] sm:text-xs text-zinc-500 font-medium">Manage your material yield, live inventory, and multi-channel sales</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 self-end sm:self-auto">
+                <span class="text-[11px] sm:text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-200 px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-2xs">
+                    <i data-lucide="cloud" class="w-3.5 h-3.5 shrink-0"></i> <span class="whitespace-nowrap">Cloud Database Integrated</span>
                 </span>
             </div>
         </header>
 
-        <div class="p-8 flex-1 max-w-7xl w-full mx-auto">
+        <div class="p-4 sm:p-8 flex-1 max-w-7xl w-full mx-auto">
 
-            <div id="page-1" class="space-y-8 hidden">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div id="page-1" class="space-y-6 sm:space-y-8 hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
                     
-                    <div class="lg:col-span-5 bg-white p-6 rounded-2xl border border-zinc-200 shadow-xs flex flex-col justify-between space-y-6">
+                    <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl border border-zinc-200 shadow-xs flex flex-col justify-between space-y-6">
                         <div>
                             <div class="flex items-center gap-2.5 mb-4">
                                 <div class="p-2 bg-red-50 text-red-600 rounded-lg"><i data-lucide="calculator" class="w-5 h-5"></i></div>
@@ -123,30 +142,30 @@
                     </div>
 
                     <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="bg-black p-6 rounded-2xl text-white flex flex-col justify-between relative overflow-hidden shadow-md border border-zinc-800">
+                        <div class="bg-black p-5 sm:p-6 rounded-2xl text-white flex flex-col justify-between relative overflow-hidden shadow-md border border-zinc-800">
                             <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-red-600/20 rounded-full blur-3xl"></div>
                             <div>
                                 <span class="text-xs font-black tracking-widest text-zinc-400 uppercase">Production Target</span>
                                 <div class="mt-4 flex items-baseline gap-2">
-                                    <span id="disp-expected-int" class="text-6xl font-black tracking-tight text-white">0</span>
-                                    <span class="text-red-500 font-extrabold text-lg">Garments</span>
+                                    <span id="disp-expected-int" class="text-5xl sm:text-6xl font-black tracking-tight text-white">0</span>
+                                    <span class="text-red-500 font-extrabold text-base sm:text-lg">Garments</span>
                                 </div>
                             </div>
-                            <div class="pt-4 border-t border-zinc-800 flex justify-between items-center text-xs text-zinc-400">
+                            <div class="pt-4 mt-6 border-t border-zinc-800 flex justify-between items-center text-xs text-zinc-400">
                                 <span>Mathematical Float:</span>
                                 <span id="disp-expected-float" class="font-mono text-zinc-300 font-bold">0.00 units</span>
                             </div>
                         </div>
 
-                        <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-xs flex flex-col justify-between">
+                        <div class="bg-white p-5 sm:p-6 rounded-2xl border border-zinc-200 shadow-xs flex flex-col justify-between">
                             <div>
                                 <span class="text-xs font-black tracking-widest text-zinc-400 uppercase">Yield Discrepancy</span>
                                 <div class="mt-4">
-                                    <span id="disp-discrepancy" class="text-6xl font-black tracking-tight text-zinc-300">0</span>
+                                    <span id="disp-discrepancy" class="text-5xl sm:text-6xl font-black tracking-tight text-zinc-300">0</span>
                                     <span id="disp-disc-label" class="block text-xs font-extrabold mt-1 text-zinc-500 uppercase">Balanced / No Loss</span>
                                 </div>
                             </div>
-                            <div class="pt-4 border-t border-zinc-100 text-xs text-zinc-500 flex items-center gap-1.5 font-medium">
+                            <div class="pt-4 mt-6 border-t border-zinc-100 text-xs text-zinc-500 flex items-center gap-1.5 font-medium">
                                 <i data-lucide="info" class="w-4 h-4 text-zinc-400 shrink-0"></i>
                                 <span>Formula: (Expected − Actual Produced)</span>
                             </div>
@@ -156,18 +175,18 @@
                 </div>
 
                 <div class="bg-white rounded-2xl border border-zinc-200 shadow-xs overflow-hidden">
-                    <div class="px-6 py-5 border-b border-zinc-200 flex items-center justify-between bg-zinc-50">
+                    <div class="px-5 sm:px-6 py-4 sm:py-5 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-zinc-50">
                         <div class="flex items-center gap-2.5">
-                            <i data-lucide="book-open" class="w-5 h-5 text-black"></i>
+                            <i data-lucide="book-open" class="w-5 h-5 text-black shrink-0"></i>
                             <h3 class="font-black text-black text-base">Historical Material Yield Logbook</h3>
                         </div>
-                        <span class="text-xs font-bold text-zinc-500 uppercase tracking-wider">Grouped by Record Date</span>
+                        <span class="text-[11px] sm:text-xs font-bold text-zinc-500 uppercase tracking-wider">Grouped by Record Date</span>
                     </div>
 
                     <div class="overflow-x-auto custom-scrollbar">
-                        <table class="w-full text-left border-collapse">
+                        <table class="w-full text-left border-collapse min-w-[650px]">
                             <thead>
-                                <tr class="border-b border-zinc-200 text-xs font-black text-zinc-500 uppercase tracking-wider bg-zinc-100/60">
+                                <tr class="border-b border-zinc-200 text-xs font-black text-zinc-500 uppercase tracking-wider bg-zinc-100/60 whitespace-nowrap">
                                     <th class="py-3.5 px-6 w-1/4">Material Name</th>
                                     <th class="py-3.5 px-6">Month / Year</th>
                                     <th class="py-3.5 px-6">Meters Received</th>
@@ -186,16 +205,16 @@
 
             <div id="page-2" class="space-y-6 hidden">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-zinc-200 shadow-xs">
-                    <button onclick="addNewSKU()" class="bg-black hover:bg-zinc-800 text-white font-extrabold px-5 py-2.5 rounded-xl text-sm transition-all flex items-center gap-2 shadow-sm cursor-pointer">
+                    <button onclick="addNewSKU()" class="bg-black hover:bg-zinc-800 text-white font-extrabold px-5 py-3 sm:py-2.5 rounded-xl text-sm transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer">
                         <i data-lucide="plus-circle" class="w-4 h-4 text-red-500"></i> Add New Product SKU
                     </button>
                     
-                    <div class="flex items-center gap-3">
-                        <div class="text-right hidden sm:block">
+                    <div class="flex items-center justify-between sm:justify-end gap-3 border-t sm:border-t-0 pt-3 sm:pt-0 border-zinc-100">
+                        <div class="text-left sm:text-right">
                             <span class="block text-xs font-black text-zinc-400 uppercase">Master Action</span>
                             <span class="text-xs text-zinc-500 font-bold">Commits sales & recalculates base</span>
                         </div>
-                        <button onclick="commitCycleReset()" class="bg-red-600 hover:bg-red-700 text-white font-black px-6 py-2.5 rounded-xl text-sm transition-all flex items-center gap-2 shadow-lg shadow-red-600/30 shrink-0 cursor-pointer">
+                        <button onclick="commitCycleReset()" class="bg-red-600 hover:bg-red-700 text-white font-black px-6 py-3 sm:py-2.5 rounded-xl text-sm transition-all flex items-center gap-2 shadow-lg shadow-red-600/30 shrink-0 cursor-pointer">
                             <i data-lucide="rotate-ccw" class="w-4 h-4 stroke-[2.5]"></i> Commit Cycle Reset
                         </button>
                     </div>
@@ -203,9 +222,9 @@
 
                 <div class="bg-white rounded-2xl border border-zinc-200 shadow-xs overflow-hidden">
                     <div class="overflow-x-auto custom-scrollbar max-h-[calc(100vh-280px)]">
-                        <table id="stock-grid" class="w-full text-left border-collapse relative">
+                        <table id="stock-grid" class="w-full text-left border-collapse relative min-w-[850px]">
                             <thead>
-                                <tr class="text-[11px] font-black text-zinc-700 uppercase tracking-wider bg-zinc-200/60 border-b border-zinc-300 sticky top-0 z-10 shadow-xs">
+                                <tr class="text-[11px] font-black text-zinc-700 uppercase tracking-wider bg-zinc-200/60 border-b border-zinc-300 sticky top-0 z-10 shadow-xs whitespace-nowrap">
                                     <th class="py-4 px-4 w-36">SKU ID</th>
                                     <th class="py-4 px-2 w-20 text-center bg-zinc-300/50" title="Starting base stock">Curr. Base</th>
                                     <th class="py-4 px-2 w-20 text-center text-black font-extrabold bg-zinc-200/80">Received</th>
@@ -224,64 +243,64 @@
                         </table>
                     </div>
                     
-                    <div class="p-4 bg-zinc-50 border-t border-zinc-200 flex flex-wrap items-center justify-between text-xs text-zinc-500 gap-4">
-                        <div class="flex items-center gap-6 font-bold">
-                            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-red-100 border border-red-400 inline-block"></span> Stock &lt; 20 (Low Alert)</span>
-                            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-white border border-zinc-300 inline-block"></span> Normal Stock Level</span>
+                    <div class="p-4 bg-zinc-50 border-t border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between text-xs text-zinc-500 gap-3">
+                        <div class="flex flex-wrap items-center gap-4 sm:gap-6 font-bold">
+                            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-red-100 border border-red-400 inline-block shrink-0"></span> Stock &lt; 20 (Low Alert)</span>
+                            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-white border border-zinc-300 inline-block shrink-0"></span> Normal Stock Level</span>
                         </div>
-                        <div class="font-mono text-zinc-700 font-extrabold tracking-wide text-xs">
+                        <div class="font-mono text-zinc-700 font-extrabold tracking-wide text-[11px] sm:text-xs">
                             Formula: Final Sum = (Base + Rec. + Cour.Ret + Pkg.Ret) − (Total Sold + Damaged)
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div id="page-3" class="space-y-8 hidden">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-xs flex items-center gap-5">
-                        <div class="p-4 bg-zinc-100 text-black rounded-2xl border border-zinc-200"><i data-lucide="box" class="w-8 h-8"></i></div>
+            <div id="page-3" class="space-y-6 sm:space-y-8 hidden">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+                    <div class="bg-white p-5 sm:p-6 rounded-2xl border border-zinc-200 shadow-xs flex items-center gap-5">
+                        <div class="p-4 bg-zinc-100 text-black rounded-2xl border border-zinc-200 shrink-0"><i data-lucide="box" class="w-8 h-8"></i></div>
                         <div>
                             <span class="text-xs font-black text-zinc-400 uppercase tracking-wider">Tracked SKUs</span>
-                            <h4 id="kpi-total-skus" class="text-3xl font-black text-black mt-1">0</h4>
+                            <h4 id="kpi-total-skus" class="text-2xl sm:text-3xl font-black text-black mt-1">0</h4>
                         </div>
                     </div>
 
-                    <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-xs flex items-center gap-5">
-                        <div class="p-4 bg-black text-white rounded-2xl shadow-md"><i data-lucide="layers" class="w-8 h-8"></i></div>
+                    <div class="bg-white p-5 sm:p-6 rounded-2xl border border-zinc-200 shadow-xs flex items-center gap-5">
+                        <div class="p-4 bg-black text-white rounded-2xl shadow-md shrink-0"><i data-lucide="layers" class="w-8 h-8"></i></div>
                         <div>
                             <span class="text-xs font-black text-zinc-400 uppercase tracking-wider">Total Active Inventory</span>
-                            <h4 id="kpi-total-stock" class="text-3xl font-black text-black mt-1">0</h4>
+                            <h4 id="kpi-total-stock" class="text-2xl sm:text-3xl font-black text-black mt-1">0</h4>
                         </div>
                     </div>
 
-                    <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-xs flex items-center gap-5">
-                        <div class="p-4 bg-red-100 text-red-600 rounded-2xl border border-red-200"><i data-lucide="alert-triangle" class="w-8 h-8"></i></div>
+                    <div class="bg-white p-5 sm:p-6 rounded-2xl border border-zinc-200 shadow-xs flex items-center gap-5">
+                        <div class="p-4 bg-red-100 text-red-600 rounded-2xl border border-red-200 shrink-0"><i data-lucide="alert-triangle" class="w-8 h-8"></i></div>
                         <div>
                             <span class="text-xs font-black text-zinc-400 uppercase tracking-wider">All-Time Damaged Goods</span>
-                            <h4 id="kpi-total-damaged" class="text-3xl font-black text-red-600 mt-1">0</h4>
+                            <h4 id="kpi-total-damaged" class="text-2xl sm:text-3xl font-black text-red-600 mt-1">0</h4>
                         </div>
                     </div>
                 </div>
 
-                <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-xs">
-                    <div class="flex items-center justify-between mb-6">
+                <div class="bg-white p-5 sm:p-6 rounded-2xl border border-zinc-200 shadow-xs">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
                         <div>
                             <h3 class="font-black text-black text-lg">Sales Volume per Reset Cycle</h3>
                             <p class="text-xs text-zinc-500 font-medium">Grand totals committed during cycle resets over time</p>
                         </div>
-                        <span class="text-xs font-black uppercase tracking-wider px-3 py-1 bg-black text-white rounded-lg shadow-xs">Historical Velocity</span>
+                        <span class="text-xs font-black uppercase tracking-wider px-3 py-1 bg-black text-white rounded-lg shadow-xs self-start sm:self-auto">Historical Velocity</span>
                     </div>
-                    <div class="h-72 w-full">
+                    <div class="h-64 sm:h-72 w-full">
                         <canvas id="salesChart"></canvas>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
                     <div class="bg-white rounded-2xl border border-red-200 shadow-xs overflow-hidden flex flex-col justify-between">
                         <div>
-                            <div class="px-6 py-4 bg-red-50 border-b border-red-200 flex items-center justify-between">
+                            <div class="px-5 sm:px-6 py-4 bg-red-50 border-b border-red-200 flex items-center justify-between">
                                 <div class="flex items-center gap-2 text-red-700 font-black">
-                                    <i data-lucide="trending-down" class="w-5 h-5"></i>
+                                    <i data-lucide="trending-down" class="w-5 h-5 shrink-0"></i>
                                     <span>Low Stock Alert (&lt; 20 units)</span>
                                 </div>
                                 <span id="count-low-stock" class="text-xs font-black bg-red-600 text-white px-2.5 py-0.5 rounded-full shadow-xs">0</span>
@@ -293,9 +312,9 @@
 
                     <div class="bg-white rounded-2xl border border-zinc-300 shadow-xs overflow-hidden flex flex-col justify-between">
                         <div>
-                            <div class="px-6 py-4 bg-black text-white border-b border-zinc-800 flex items-center justify-between">
+                            <div class="px-5 sm:px-6 py-4 bg-black text-white border-b border-zinc-800 flex items-center justify-between">
                                 <div class="flex items-center gap-2 font-black">
-                                    <i data-lucide="package-check" class="w-5 h-5 text-zinc-300"></i>
+                                    <i data-lucide="package-check" class="w-5 h-5 text-zinc-300 shrink-0"></i>
                                     <span>Overstock Report (&gt; 100 units)</span>
                                 </div>
                                 <span id="count-over-stock" class="text-xs font-black bg-white text-black px-2.5 py-0.5 rounded-full">0</span>
@@ -307,38 +326,38 @@
                 </div>
             </div>
 
-            <div id="page-4" class="space-y-8 hidden">
+            <div id="page-4" class="space-y-6 sm:space-y-8 hidden">
                 
-                <div class="bg-white rounded-2xl border border-zinc-200 shadow-xs p-6">
-                    <div class="border-b border-zinc-200 pb-4 mb-6 flex items-center justify-between">
+                <div class="bg-white rounded-2xl border border-zinc-200 shadow-xs p-5 sm:p-6">
+                    <div class="border-b border-zinc-200 pb-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
                             <h3 class="font-black text-black text-lg flex items-center gap-2">
-                                <i data-lucide="settings-2" class="w-5 h-5 text-red-600"></i> Preset Creation Workbench
+                                <i data-lucide="settings-2" class="w-5 h-5 text-red-600 shrink-0"></i> Preset Creation Workbench
                             </h3>
-                            <p class="text-xs text-zinc-500 font-medium">Upload a sample PDF (e.g. Meesho Shipping label or a Fabric PO), click and drag your mouse over the target area to map coordinates.</p>
+                            <p class="text-xs text-zinc-500 font-medium">Upload a sample PDF (e.g. Meesho Shipping label or a Fabric PO), click and drag your mouse or touch over the target area to map coordinates.</p>
                         </div>
                         <input type="file" id="sample-pdf-input" accept=".pdf" class="hidden" onchange="handleSamplePdfUpload(event)">
-                        <button onclick="document.getElementById('sample-pdf-input').click()" class="bg-black hover:bg-zinc-800 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs transition-all flex items-center gap-2 shadow-xs cursor-pointer">
+                        <button onclick="document.getElementById('sample-pdf-input').click()" class="bg-black hover:bg-zinc-800 text-white font-extrabold px-4 py-3 sm:py-2.5 rounded-xl text-xs transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer shrink-0">
                             <i data-lucide="file-up" class="w-4 h-4 text-red-500"></i> Load Sample PDF
                         </button>
                     </div>
 
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                        <div class="lg:col-span-7 flex flex-col items-center justify-center bg-zinc-950 rounded-xl overflow-hidden min-h-[380px] border border-zinc-800 relative select-none" id="canvas-wrapper">
-                            <div id="canvas-placeholder" class="text-center p-8 text-zinc-600">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+                        <div class="lg:col-span-7 flex flex-col items-center justify-center bg-zinc-950 rounded-xl overflow-hidden min-h-[320px] sm:min-h-[380px] border border-zinc-800 relative select-none" id="canvas-wrapper">
+                            <div id="canvas-placeholder" class="text-center p-6 sm:p-8 text-zinc-600">
                                 <i data-lucide="maximize" class="w-10 h-10 mx-auto mb-2 opacity-40 animate-pulse"></i>
                                 <p class="text-xs font-bold text-zinc-400">No Sample Loaded</p>
                                 <p class="text-[11px] mt-1">Load a standard PDF to enable the interactive coordinate rubber-band.</p>
                             </div>
 
-                            <div id="crop-draw-zone" class="relative hidden cursor-crosshair">
-                                <canvas id="pdf-render-canvas" class="block shadow-2xl"></canvas>
+                            <div id="crop-draw-zone" class="relative hidden cursor-crosshair overflow-auto max-w-full">
+                                <canvas id="pdf-render-canvas" class="block shadow-2xl max-w-full"></canvas>
                                 <div id="crop-ghost" class="absolute hidden border-2 border-red-500 bg-red-500/25 pointer-events-none transition-none shadow-lg"></div>
                             </div>
                         </div>
 
                         <div class="lg:col-span-5 flex flex-col justify-between space-y-4">
-                            <div class="bg-zinc-50 p-5 rounded-xl border border-zinc-200 space-y-4">
+                            <div class="bg-zinc-50 p-4 sm:p-5 rounded-xl border border-zinc-200 space-y-4">
                                 <span class="block text-[11px] font-black uppercase tracking-wider text-zinc-400">PostScript Mapped Coordinates</span>
                                 
                                 <div class="grid grid-cols-2 gap-3 text-center font-mono">
@@ -373,9 +392,9 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8">
                     
-                    <div class="md:col-span-7 bg-white rounded-2xl border border-zinc-200 shadow-xs p-6 flex flex-col justify-between">
+                    <div class="md:col-span-7 bg-white rounded-2xl border border-zinc-200 shadow-xs p-5 sm:p-6 flex flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between pb-3 mb-4 border-b border-zinc-100">
                                 <span class="text-xs font-black text-zinc-400 uppercase tracking-wider">Saved Preset Vault</span>
@@ -392,18 +411,18 @@
                         </div>
                     </div>
 
-                    <div class="md:col-span-5 bg-black text-white rounded-2xl p-6 flex flex-col justify-between border border-zinc-800 relative overflow-hidden shadow-xl">
+                    <div class="md:col-span-5 bg-black text-white rounded-2xl p-5 sm:p-6 flex flex-col justify-between border border-zinc-800 relative overflow-hidden shadow-xl">
                         <div class="absolute -right-12 -bottom-12 w-44 h-44 bg-red-600/15 rounded-full blur-3xl"></div>
                         
                         <div>
-                            <div class="flex items-center justify-between mb-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                                 <span class="text-xs font-black tracking-widest text-red-500 uppercase">Active Execution Engine</span>
                                 <span id="active-preset-badge" class="text-[10px] font-mono bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded border border-zinc-700">NO PRESET ARMED</span>
                             </div>
 
                             <input type="file" id="batch-pdf-input" accept=".pdf" multiple class="hidden" onchange="processSelectedPdfBatch(event)">
                             
-                            <div onclick="triggerBatchUpload()" class="border-2 border-zinc-800 hover:border-red-500/50 bg-zinc-900/50 hover:bg-zinc-900 rounded-2xl p-8 text-center cursor-pointer transition-all group my-2">
+                            <div onclick="triggerBatchUpload()" class="border-2 border-zinc-800 hover:border-red-500/50 bg-zinc-900/50 hover:bg-zinc-900 rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all group my-2">
                                 <div class="w-12 h-12 rounded-2xl bg-red-600/20 text-red-500 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
                                     <i data-lucide="scissors" class="w-6 h-6"></i>
                                 </div>
@@ -412,7 +431,7 @@
                             </div>
                         </div>
 
-                        <div class="text-center font-mono text-[11px] text-zinc-500">
+                        <div class="text-center font-mono text-[11px] text-zinc-500 mt-2 sm:mt-0">
                             Output formats perfectly to standard 100x150mm thermal rolls.
                         </div>
                     </div>
@@ -427,15 +446,15 @@
 
     <div id="modal-log" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-200">
         <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border border-zinc-200 scale-95 transition-transform duration-200" id="modal-panel">
-            <div class="bg-black p-6 text-white flex items-center justify-between border-b border-zinc-800">
+            <div class="bg-black p-5 sm:p-6 text-white flex items-center justify-between border-b border-zinc-800">
                 <div class="flex items-center gap-2.5 font-black">
-                    <i data-lucide="calendar" class="w-5 h-5 text-red-500"></i>
+                    <i data-lucide="calendar" class="w-5 h-5 text-red-500 shrink-0"></i>
                     <h3 class="text-lg">Select Month & Year</h3>
                 </div>
                 <button onclick="closeLogModal()" class="text-zinc-400 hover:text-white p-1 rounded-lg cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             
-            <div class="p-6 space-y-6">
+            <div class="p-5 sm:p-6 space-y-6">
                 <div>
                     <label class="block text-xs font-black text-zinc-700 uppercase tracking-wider mb-2">Record Period</label>
                     <input type="month" id="modal-month-picker" class="w-full bg-zinc-50 border border-zinc-300 rounded-xl p-3.5 text-black font-black focus:ring-2 focus:ring-red-600/20 focus:border-red-600 outline-none">
@@ -459,6 +478,29 @@
 
 
     <script>
+        // =======================================================================
+        // 0. MOBILE SIDEBAR TOGGLE LOGIC
+        // =======================================================================
+        function toggleSidebar() {
+            const sidebar = document.getElementById('main-sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            if (sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                closeSidebar();
+            }
+        }
+
+        function closeSidebar() {
+            const sidebar = document.getElementById('main-sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            if (sidebar && overlay) {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
         // =======================================================================
         // 1. SUPABASE CLIENT SETTINGS & STATE BINDING
         // =======================================================================
@@ -526,6 +568,8 @@
         let salesChartInstance = null;
 
         function switchPage(pageId) {
+            if (window.innerWidth < 768) closeSidebar();
+
             ['page-1', 'page-2', 'page-3', 'page-4'].forEach(id => {
                 document.getElementById(id).classList.add('hidden');
                 document.getElementById(`nav-${id}`).classList.remove('bg-zinc-900', 'text-white', 'border-l-4', 'border-red-600');
@@ -759,7 +803,7 @@
             tbody.innerHTML = '';
 
             if (materialLogs.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-zinc-400 font-medium">No historical records logged yet. Use the calculator above to create your first entry.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-zinc-400 font-medium whitespace-normal">No historical records logged yet. Use the calculator above to create your first entry.</td></tr>`;
                 return;
             }
 
@@ -776,7 +820,7 @@
                 
                 if (evts.length > 0) {
                     prodEventsHTML = evts.map(ev => `
-                        <li class="flex items-center gap-4 font-mono text-xs">
+                        <li class="flex items-center justify-between sm:justify-start gap-4 font-mono text-xs">
                             <span class="text-zinc-500 w-36">${formatLogDate(ev.date)}</span>
                             <span class="font-black text-emerald-600">+${ev.added} units</span>
                         </li>
@@ -784,7 +828,7 @@
                 }
 
                 tbody.innerHTML += `
-                    <tr class="hover:bg-zinc-100/80 transition-colors cursor-pointer group" onclick="toggleLogExpand(${idx}, event)">
+                    <tr class="hover:bg-zinc-100/80 transition-colors cursor-pointer group whitespace-nowrap" onclick="toggleLogExpand(${idx}, event)">
                         <td class="py-4 px-6 font-black text-black uppercase flex items-center gap-3">
                             <button class="text-zinc-400 group-hover:text-red-600 transition-colors focus:outline-none">
                                 <i id="log-icon-${idx}" data-lucide="chevron-down" class="w-4 h-4"></i>
@@ -830,8 +874,8 @@
                         </td>
                     </tr>
                     <tr id="log-detail-${idx}" class="hidden bg-zinc-100/50 border-b border-zinc-200">
-                        <td colspan="7" class="py-5 px-14">
-                            <div class="flex flex-wrap gap-12 text-sm">
+                        <td colspan="7" class="py-5 px-6 sm:px-14 whitespace-normal">
+                            <div class="flex flex-col sm:flex-row flex-wrap gap-6 sm:gap-12 text-sm">
                                 <div>
                                     <span class="font-bold text-zinc-500 uppercase tracking-wider text-[10px] block mb-1.5">Log Creation Date</span>
                                     <div class="font-mono text-black text-xs font-bold bg-white px-3 py-2 rounded-lg border border-zinc-200 shadow-2xs inline-block">
@@ -840,7 +884,7 @@
                                 </div>
                                 <div>
                                     <span class="font-bold text-zinc-500 uppercase tracking-wider text-[10px] block mb-1.5">Actual Produced Input History</span>
-                                    <ul class="space-y-1.5 bg-white p-3 rounded-lg border border-zinc-200 shadow-2xs min-w-[260px]">
+                                    <ul class="space-y-1.5 bg-white p-3 rounded-lg border border-zinc-200 shadow-2xs w-full sm:min-w-[260px]">
                                         ${prodEventsHTML}
                                     </ul>
                                 </div>
@@ -864,7 +908,7 @@
                 let rowBg = isLow ? 'bg-red-50/90 hover:bg-red-100/80' : 'bg-white hover:bg-zinc-50';
 
                 tbody.innerHTML += `
-                    <tr data-index="${index}" class="transition-colors border-b border-zinc-200 ${rowBg}">
+                    <tr data-index="${index}" class="transition-colors border-b border-zinc-200 ${rowBg} whitespace-nowrap">
                         <td class="py-3 px-4 font-mono font-bold">
                             <input type="text" class="inp-id bg-transparent w-full font-black text-black uppercase focus:outline-none focus:bg-white focus:ring-2 focus:ring-black rounded px-1.5 py-1" value="${item.id}">
                         </td>
@@ -961,7 +1005,6 @@
             }
         }
 
-        // Switched from 'input' to 'change' event to preserve database write quotas and prevent stuttering
         document.getElementById('stock-grid').addEventListener('change', function(e) {
             let parentRow = e.target.closest('tr');
             if (parentRow && parentRow.hasAttribute('data-index')) {
@@ -1019,15 +1062,12 @@
             setVisualSyncStatus('Committing...', 'bg-amber-500');
             let timestamp = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             
-            // 1. Post historical entry
             const { error: errHist } = await supabaseClient.from('sales_history').insert({ time: timestamp, sold: cycleGrandSold });
             if (errHist) { alert("Reset canceled, history block error: " + errHist.message); setVisualSyncStatus('Connected', 'bg-emerald-500'); return; }
 
-            // 2. Adjust Master app metrics
             allTimeDamaged += cycleDamaged;
             await supabaseClient.from('app_settings').upsert({ key: 'all_time_damaged', value: allTimeDamaged.toString() });
 
-            // 3. Local structural recalculation adjustments
             stockSheet.forEach(item => {
                 let totalSold = item.meesho + item.flipkart + item.amazon;
                 let finalSum = (item.stock + item.rec + item.cRet + item.pRet) - (totalSold + item.dam);
@@ -1042,7 +1082,6 @@
                 item.dam = 0;
             });
 
-            // 4. Batch rebase push to server
             const upsertPayload = stockSheet.map(item => ({
                 id: item.id, stock: item.stock, rec: item.rec, meesho: item.meesho,
                 flipkart: item.flipkart, amazon: item.amazon, c_ret: item.cRet, p_ret: item.pRet, dam: item.dam
@@ -1109,7 +1148,7 @@
             lowTbody.innerHTML = lowItems.length === 0 
                 ? `<div class="p-6 text-center text-zinc-400 text-xs font-bold">All SKUs are completely secure above 20 units.</div>` 
                 : lowItems.map(item => `
-                    <div class="px-6 py-3 flex items-center justify-between hover:bg-white transition-colors">
+                    <div class="px-5 sm:px-6 py-3 flex items-center justify-between hover:bg-white transition-colors">
                         <span class="font-mono font-extrabold text-black">${item.id}</span>
                         <span class="font-black text-red-600 bg-red-50 border border-red-200 px-2.5 py-0.5 rounded-md text-xs shadow-2xs">${item.stock} Units Left</span>
                     </div>`).join('');
@@ -1120,14 +1159,14 @@
             overTbody.innerHTML = overItems.length === 0 
                 ? `<div class="p-6 text-center text-zinc-400 text-xs font-bold">No overstocked units exceeding 100 detected.</div>` 
                 : overItems.map(item => `
-                    <div class="px-6 py-3 flex items-center justify-between hover:bg-zinc-50 transition-colors">
+                    <div class="px-5 sm:px-6 py-3 flex items-center justify-between hover:bg-zinc-50 transition-colors">
                         <span class="font-mono font-extrabold text-black">${item.id}</span>
                         <span class="font-black text-black bg-zinc-200 border border-zinc-300 px-2.5 py-0.5 rounded-md text-xs">${item.stock} Units Stocked</span>
                     </div>`).join('');
         }
 
         // =======================================================================
-        // 7. PAGE 4 | PRESET PDF CROPPER ENGINE
+        // 7. PAGE 4 | PRESET PDF CROPPER ENGINE (MOUSE & TOUCH ENABLED)
         // =======================================================================
         if (typeof pdfjsLib !== 'undefined') {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -1153,7 +1192,7 @@
                 const page = await pdf.getPage(1);
                 const viewport1x = page.getViewport({ scale: 1.0 });
 
-                const targetWidth = Math.min(650, window.innerWidth - 350); 
+                const targetWidth = Math.min(650, window.innerWidth - 64); 
                 const scale = targetWidth / viewport1x.width;
                 const scaledViewport = page.getViewport({ scale });
 
@@ -1177,6 +1216,7 @@
             event.target.value = '';
         }
 
+        // Mouse Events
         drawLayer.addEventListener('mousedown', (e) => {
             if (!pdfNativeMeta) return;
             const bRect = drawLayer.getBoundingClientRect();
@@ -1212,6 +1252,47 @@
         });
 
         window.addEventListener('mouseup', () => { isRubberBanding = false; });
+
+        // Touch Events for Mobile & Tablet Rubber-Banding
+        drawLayer.addEventListener('touchstart', (e) => {
+            if (!pdfNativeMeta) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            const bRect = drawLayer.getBoundingClientRect();
+            startPtX = touch.clientX - bRect.left;
+            startPtY = touch.clientY - bRect.top;
+            isRubberBanding = true;
+            
+            ghostBox.style.left = startPtX + 'px';
+            ghostBox.style.top = startPtY + 'px';
+            ghostBox.style.width = '0px';
+            ghostBox.style.height = '0px';
+            ghostBox.classList.remove('hidden');
+        }, { passive: false });
+
+        drawLayer.addEventListener('touchmove', (e) => {
+            if (!isRubberBanding) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            const bRect = drawLayer.getBoundingClientRect();
+            let curX = Math.max(0, Math.min(touch.clientX - bRect.left, bRect.width));
+            let curY = Math.max(0, Math.min(touch.clientY - bRect.top, bRect.height));
+
+            let pxX = Math.min(startPtX, curX);
+            let pxY = Math.min(startPtY, curY);
+            let pxW = Math.abs(curX - startPtX);
+            let pxH = Math.abs(curY - startPtY);
+
+            ghostBox.style.left = pxX + 'px';
+            ghostBox.style.top = pxY + 'px';
+            ghostBox.style.width = pxW + 'px';
+            ghostBox.style.height = pxH + 'px';
+
+            rawMouseBox = { x: pxX, y: pxY, w: pxW, h: pxH };
+            liveComputePostScript();
+        }, { passive: false });
+
+        window.addEventListener('touchend', () => { isRubberBanding = false; });
 
         function liveComputePostScript() {
             if (!rawMouseBox || !pdfNativeMeta) return;
@@ -1273,12 +1354,12 @@
                     let borderCol = isArmed ? 'border-red-600 bg-red-50/50' : 'border-zinc-200 hover:border-zinc-300 bg-white';
                     
                     vault.innerHTML += `
-                        <div class="p-3.5 rounded-xl border ${borderCol} flex items-center justify-between transition-all">
+                        <div class="p-3.5 rounded-xl border ${borderCol} flex items-center justify-between transition-all gap-2">
                             <div>
                                 <span class="font-black text-black text-sm block">${p.name}</span>
                                 <span class="text-[10px] font-mono text-zinc-400">Slice Dims: ${p.w}x${p.h} pt | Pos: (${p.x}, ${p.y})</span>
                             </div>
-                            <div class="flex items-center gap-1.5">
+                            <div class="flex items-center gap-1.5 shrink-0">
                                 <button onclick="armPreset('${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${isArmed ? 'bg-red-600 text-white shadow-md shadow-red-600/30' : 'bg-black text-white hover:bg-zinc-800'}">
                                     ${isArmed ? 'ARMED ACTIVE' : 'Arm Preset'}
                                 </button>
